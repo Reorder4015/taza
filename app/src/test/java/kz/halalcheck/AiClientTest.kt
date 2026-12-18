@@ -412,7 +412,9 @@ class AiClientTest {
                     runCatching { while (input.read() >= 0) Unit } // Until the client hangs up.
                 }
             }
-            use(AiClient(OkHttpClient()) { "http://127.0.0.1:${listening.localPort}/v1beta" }) { head }
+            val traced = mutableListOf<String>()
+            use(AiClient(OkHttpClient(), trace = traced::add) { "http://127.0.0.1:${listening.localPort}/v1beta" }) { head }
+            assertTrue("the log names neither the key nor the product", traced.isNotEmpty() && traced.none { "secret-key" in it || "Ibufen" in it || "ibuprofen" in it })
             serving.join(5_000)
         }
     }
@@ -428,8 +430,8 @@ class AiClientTest {
             write("""{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm","data":"AAAA"}}]},"outputTranscription":{"text":"One moment"}}}""")
             write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IN_PROGRESS"}}""")
             write("""{"toolCall":{"functionCalls":[{"id":"7","name":"save_findings","args":{"found":"this product","product":"Ibufen","ingredients":"ibuprofen, E1520"}}]}}""")
-            heard += read()
-            write(grounding)
+            Thread.sleep(300)
+            write(grounding) // The links may come a moment later.
         }) { client, head ->
             val found = client.searchLive()
             assertEquals("Found: this product\nProduct: Ibufen\nIngredients: ibuprofen, E1520\nNotes: ", found.text)
@@ -438,7 +440,53 @@ class AiClientTest {
         }
         assertTrue(heard[0], "models/gemini-live-1" in heard[0] && "googleSearch" in heard[0] && "save_findings" in heard[0] && "secret-key" !in heard[0])
         assertTrue(heard[1], "realtimeInput" in heard[1] && "Product: Ibufen" in heard[1])
-        assertTrue(heard[2], "toolResponse" in heard[2] && "\"id\":\"7\"" in heard[2])
+        assertEquals("nothing had to be sent back", 2, heard.size)
+    }
+
+    private fun call(id: Int, found: String) = """{"toolCall":{"functionCalls":[{"id":"$id","name":"save_findings","args":{"found":"$found","product":"Ibufen","ingredients":"list $id"}}]}}"""
+
+    @Test fun `findings without a search are sent back and the searched ones count`() {
+        var reply = ""
+        live({ read, write, _ ->
+            read(); write("""{"setupComplete":{}}"""); read()
+            write(call(1, "a similar product"))
+            reply = read()
+            write(grounding) // Links alone don't make the first, remembered list a searched one.
+            write("""{"serverContent":{"modelTurn":{"parts":[]}}}""")
+            write(call(2, "this product"))
+            read()
+        }) { client, _ ->
+            val found = client.searchLive()
+            assertTrue(found.text, "this product" in found.text && "list 2" in found.text)
+            assertEquals(listOf("vidal.ru"), found.pages.map { it.title })
+        }
+        assertTrue(reply, "toolResponse" in reply && "\"id\":\"1\"" in reply && "Use Google Search now" in reply)
+    }
+
+    @Test fun `a live model that never searches is taken for memory`() = live({ read, write, _ ->
+        read(); write("""{"setupComplete":{}}"""); read()
+        write(call(1, "this product"))
+        assertTrue("sent back", "Use Google Search now" in read())
+        write(call(2, "this product"))
+        assertTrue("not a second time", "saved" in read())
+        write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}""")
+    }) { client, _ ->
+        val found = client.searchLive()
+        assertTrue("list 2" in found.text)
+        assertEquals(emptyList<WebPage>(), found.pages)
+    }
+
+    @Test fun `pages that come after the findings were sent back don't vouch for them`() = live({ read, write, _ ->
+        read(); write("""{"setupComplete":{}}"""); read()
+        write(call(1, "this product")); read()
+        write(grounding)
+        write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}""")
+        assertTrue("reminded", "save_findings" in read())
+        write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}""")
+    }) { client, _ ->
+        val found = client.searchLive()
+        assertTrue("list 1" in found.text)
+        assertEquals(emptyList<WebPage>(), found.pages)
     }
 
     @Test fun `a spoken answer of the live model is better than none`() = live({ read, write, _ ->

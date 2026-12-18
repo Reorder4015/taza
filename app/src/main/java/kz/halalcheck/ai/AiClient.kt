@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
@@ -63,6 +64,8 @@ class AiClient(
     plainer: Map<String, Int> = emptyMap(),
     /** Hears about a new entry for [plainer], so that the next start of the app doesn't run into the same refusal. */
     private val onPlainer: (String, Int) -> Unit = { _, _ -> },
+    /** Hears how a search went, for finding faults: times, counts and refusals. Never the key, the product or the answer. */
+    private val trace: (String) -> Unit = { },
     private val baseUrl: (Provider) -> String = Provider::baseUrl,
 ) {
 
@@ -221,21 +224,30 @@ class AiClient(
     suspend fun research(provider: Provider, model: AiModel, key: String, question: Question, request: String, search: WebSearch?): Findings {
         val pages = WebPages()
         val system = AiPrompt.lookUpSystem(question, search != null)
-        val text = when (search) {
-            null -> complete(provider, model, key, system, null, request, null)
-            WebSearch.MODEL -> complete(provider, model, key, system, null, request, null, pages)
-            WebSearch.OLDER -> complete(provider, Provider.OLDER_SEARCH, key, system, null, request, null, pages)
-            WebSearch.LIVE -> searchLive(key, question, system + "\n\n" + AiPrompt.LIVE_RULES, request, pages)
+        val way = search?.name ?: "MEMORY"
+        val start = System.nanoTime()
+        fun passed() = "${(System.nanoTime() - start) / 1_000_000} ms"
+        val found = try {
+            when (search) {
+                null -> Findings(complete(provider, model, key, system, null, request, null), emptyList(), null)
+                WebSearch.MODEL -> Findings(complete(provider, model, key, system, null, request, null, pages), pages.best(), pages.suggestions)
+                WebSearch.OLDER -> Findings(complete(provider, Provider.OLDER_SEARCH, key, system, null, request, null, pages), pages.best(), pages.suggestions)
+                WebSearch.LIVE -> searchLive(key, question, system + "\n\n" + AiPrompt.LIVE_RULES, request, pages)
+            }
+        } catch (e: AiException) {
+            trace("$way failed after ${passed()}: ${e.error} ${e.detail.orEmpty()}")
+            throw e
         }
-        if (text.isBlank()) throw AiException(AiError.BAD_REPLY)
-        return Findings(text, pages.best(), pages.suggestions)
+        trace("$way answered after ${passed()}: ${found.text.length} letters, ${found.pages.size} pages")
+        if (found.text.isBlank()) throw AiException(AiError.BAD_REPLY)
+        return found
     }
 
     /** The second step: what the [findings] mean for the shopper. */
     suspend fun judgeFindings(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, findings: Findings): WebAnswer {
         val text = complete(provider, model, key, AiPrompt.webSystem(madhab, language), AiPrompt.webSchema, AiPrompt.notesRequest(request, findings.text), null)
         return try {
-            AiPrompt.parseWeb(text).copy(pages = findings.pages, suggestions = findings.suggestions)
+            AiPrompt.parseWeb(text).copy(pages = findings.pages, suggestions = findings.suggestions).also { trace("Judged by ${answeredBy?.id}: ${it.match}") }
         } catch (_: Exception) {
             throw AiException(AiError.BAD_REPLY)
         }
@@ -245,7 +257,7 @@ class AiClient(
     suspend fun judgeDoubts(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, findings: Findings): DoubtAnswer {
         val text = complete(provider, model, key, AiPrompt.doubtsJudge(madhab, language), AiPrompt.doubtsSchema, AiPrompt.notesRequest(request, findings.text), null)
         return try {
-            AiPrompt.parseDoubts(text).copy(pages = findings.pages, suggestions = findings.suggestions)
+            AiPrompt.parseDoubts(text).copy(pages = findings.pages, suggestions = findings.suggestions).also { trace("Judged by ${answeredBy?.id}: ${it.findings.size} of the doubts") }
         } catch (_: Exception) {
             throw AiException(AiError.BAD_REPLY)
         }
@@ -254,8 +266,11 @@ class AiClient(
     /**
      * Asks Google's live model, which may search the web with any key. It only speaks over a WebSocket and only answers
      * aloud, so it hands the list over as the arguments of a function call, and its voice is ignored.
+     *
+     * It likes to answer from memory. Findings that come without a single page are sent back once with the request to
+     * search first. If it still doesn't, they count as memory, and so do pages that turn up after the findings were sent back.
      */
-    private suspend fun searchLive(key: String, question: Question, system: String, request: String, web: WebPages): String {
+    private suspend fun searchLive(key: String, question: Question, system: String, request: String, web: WebPages): Findings {
         val messages = Channel<JsonObject>(Channel.UNLIMITED)
         val handshake = try {
             Request.Builder().url(baseUrl(Provider.GEMINI).removeSuffix("/v1beta") + LIVE_PATH).header("x-goog-api-key", key).build()
@@ -278,28 +293,53 @@ class AiClient(
         })
         val spoken = StringBuilder()
         var findings: String? = null
+        /** A call that came without pages. The links may still be on their way, so it isn't answered at once. */
+        var held: JsonObject? = null
+        var heldSince = 0L
+        var sentBack = false
+        var waitingForMore = false
         var reminded = false
+        val start = System.nanoTime()
+        var deadline = start + LIVE_LIMIT * 1_000_000
         fun say(text: String) = socket.send(buildJsonObject { putJsonObject("realtimeInput") { put("text", text) } }.toString())
+        fun sendBack(call: JsonObject) {
+            trace("Live: no pages so far, asked to search first")
+            socket.send(liveReply(call, AiPrompt.LIVE_SEARCH_FIRST).toString())
+            held = null
+            sentBack = true
+            waitingForMore = true
+            deadline = minOf(deadline, System.nanoTime() + SECOND_LIMIT * 1_000_000)
+        }
         try {
             socket.send(liveSetup(question, system).toString())
-            val deadline = System.nanoTime() + LIVE_LIMIT * 1_000_000
             while (true) {
-                // With the list in hand only the links can still be missing. They are worth a moment, not more.
-                val left = if (findings == null) (deadline - System.nanoTime()) / 1_000_000 else LINKS_LIMIT
-                val next = withTimeoutOrNull(left) { messages.receiveCatching() } ?: break
+                // With the findings in hand only the links can still be missing. They are worth a moment, not more.
+                val left = if (held != null) GRACE - (System.nanoTime() - heldSince) / 1_000_000 else if (findings != null && !waitingForMore) LINKS_LIMIT else (deadline - System.nanoTime()) / 1_000_000
+                val next = withTimeoutOrNull(left) { messages.receiveCatching() }
+                if (next == null) {
+                    sendBack(held ?: break)
+                    continue
+                }
                 val message = next.getOrNull() ?: if (findings != null) break else throw next.exceptionOrNull() ?: AiException(AiError.BAD_REPLY)
                 web.collect(message)
+                liveTrace(message)?.let { trace("Live after ${(System.nanoTime() - start) / 1_000_000} ms: $it, ${web.best().size} pages") }
                 if ("setupComplete" in message) say(request)
                 message["toolCall"]?.jsonObject?.get("functionCalls")?.jsonArray?.firstOrNull()?.jsonObject?.let { call ->
                     call["args"]?.jsonObject?.let { findings = AiPrompt.liveNotes(question, it) }
-                    socket.send(liveReply(call).toString())
+                    waitingForMore = false
+                    if (web.best().isEmpty() && !sentBack) { held = call; heldSince = System.nanoTime() } else socket.send(liveReply(call, "saved").toString())
                 }
-                if (findings != null && web.best().isNotEmpty()) break
+                if (findings != null && !waitingForMore && web.best().isNotEmpty()) break
                 val content = message["serverContent"]?.jsonObject ?: continue
                 content["outputTranscription"]?.jsonObject?.text("text")?.let(spoken::append)
                 val finished = content["turnComplete"]?.jsonPrimitive?.booleanOrNull == true && content.text("interactionStatus") != "IN_PROGRESS"
                 if (!finished) continue
-                if (findings != null || reminded) break
+                val call = held
+                if (call != null) {
+                    sendBack(call)
+                    continue
+                }
+                if (findings != null && !waitingForMore || reminded) break
                 // It may have said "one moment" and stopped there.
                 reminded = true
                 say(AiPrompt.LIVE_REMINDER)
@@ -308,7 +348,8 @@ class AiClient(
             // Closes politely, and at once if the screen was left.
             if (!socket.close(1000, null)) socket.cancel()
         }
-        return findings ?: spoken.toString().ifBlank { throw AiException(AiError.SERVER, "No answer from ${Provider.LIVE_SEARCH}") }
+        val text = findings ?: spoken.toString().ifBlank { throw AiException(AiError.SERVER, "No answer from ${Provider.LIVE_SEARCH}") }
+        return if (waitingForMore) Findings(text, emptyList(), null) else Findings(text, web.best(), web.suggestions)
     }
 
     /** Opens the connection early, so the photo doesn't have to wait for it. Sends neither the key nor any data. */
@@ -434,13 +475,25 @@ class AiClient(
             }
         }
 
-        private fun liveReply(call: JsonObject) = buildJsonObject {
+        /** What kind of message this is, for [trace]. Null for plain pieces of speech, of which there are many. */
+        private fun liveTrace(message: JsonObject): String? {
+            val content = message["serverContent"] as? JsonObject
+            val ground = content?.get("groundingMetadata") as? JsonObject
+            val args = ((((message["toolCall"] as? JsonObject)?.get("functionCalls") as? JsonArray)?.firstOrNull() as? JsonObject)?.get("args") as? JsonObject)
+            val kinds = (message.keys - "serverContent" - "usageMetadata") + content?.keys.orEmpty().filter { it != "modelTurn" && it != "outputTranscription" }
+            if (kinds.isEmpty()) return null
+            return kinds.joinToString(" ") +
+                (if (ground == null) "" else " (${(ground["webSearchQueries"] as? JsonArray)?.size ?: 0} searches, ${(ground["groundingChunks"] as? JsonArray)?.size ?: 0} links)") +
+                (if (args == null) "" else " (found: ${args.text("found").orEmpty().take(20)}, ${args.values.sumOf { it.toString().length }} letters)")
+        }
+
+        private fun liveReply(call: JsonObject, result: String) = buildJsonObject {
             putJsonObject("toolResponse") {
                 putJsonArray("functionResponses") {
                     addJsonObject {
                         call["id"]?.let { put("id", it) }
                         call["name"]?.let { put("name", it) }
-                        putJsonObject("response") { put("result", "saved") }
+                        putJsonObject("response") { put("result", result) }
                     }
                 }
             }
@@ -570,6 +623,10 @@ class AiClient(
         /** In milliseconds. */
         private const val LIVE_LIMIT = 45_000L
         private const val LINKS_LIMIT = 4_000L
+        private const val GRACE = 1_500L
+
+        /** How long the live model may take to search after its first answer was sent back. */
+        private const val SECOND_LIMIT = 25_000L
 
         /** How long an overloaded model is asked last, in nanoseconds. */
         private const val TIRED_FOR = 120_000_000_000L

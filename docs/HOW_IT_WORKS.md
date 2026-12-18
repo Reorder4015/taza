@@ -74,6 +74,10 @@ Google refuses its search to keys without billing on the models the app offers. 
 | `gemini-2.5-flash-lite` | 500 | only for accounts that used the 2.5 models before |
 | `gemini-live-1` | 20 | made for talking, so it runs over a WebSocket and hands the list over as a function call; its voice is thrown away |
 
+The live model likes to answer from memory. Findings that come without a single page are sent back once, with the request to search first. If it still doesn't search, its answer counts as memory.
+
+To see how a search went, run `adb shell setprop log.tag.Taza DEBUG` and then `adb logcat -s Taza`. The log has times, counts and refusals in it, never the key, the product or the answer. It is off otherwise.
+
 A refused way is skipped for ten minutes.
 
 - Links come only from the sources the provider reports next to the reply, never from the text the model writes (`ai/WebPages.kt`). For Gemini, Google's search suggestions are shown with them, which its terms ask for.

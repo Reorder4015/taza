@@ -261,7 +261,8 @@ ${rules(madhab)}
     fun notesRequest(request: String, notes: String) = "The product:\n$request\n\nThe notes:\n" + notes.trim().take(12_000)
 
     /** The live model talks. A function it can call is the only way to get a list out of it letter by letter. */
-    const val LIVE_RULES = "You work silently. Never say the answer aloud. First use Google Search. Then call the function save_findings exactly once, with everything described above as its arguments. After that say only: done."
+    const val LIVE_RULES = "You work silently. Never say the answer aloud. First use Google Search. Always search, even if you think you know the product. Then call the function save_findings with everything described above as its arguments. After that say only: done."
+    const val LIVE_SEARCH_FIRST = "Not saved: you haven't searched yet, and an answer from memory is no use here. Use Google Search now, then call save_findings again with what the pages say."
     const val LIVE_REMINDER = "Search now if you haven't, then call save_findings with what you found."
 
     /** Argument name to description. What comes back is turned into the lines the other models write. */
@@ -277,7 +278,8 @@ ${rules(madhab)}
 
     fun liveFunction(question: Question) = buildJsonObject {
         put("name", "save_findings")
-        put("description", "Saves what the web search found out. Call it once, after searching.")
+        put("description", "Saves what the web search found out. It only accepts findings from Google Search, so search before you call it.")
+        put("behavior", "BLOCKING") // The model waits for the reply, which may tell it to search first.
         putJsonObject("parameters") {
             put("type", "OBJECT")
             putJsonArray("required") { arguments(question).keys.filter { it != "notes" }.forEach { add(it) } }

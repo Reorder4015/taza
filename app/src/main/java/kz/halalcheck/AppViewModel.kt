@@ -3,6 +3,7 @@ package kz.halalcheck
 import android.app.Application
 import android.net.Uri
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.derivedStateOf
@@ -122,6 +123,9 @@ enum class Pending { AI, RECORD }
 /** Which model answered, and how long the whole check took. [busy] if it had to wait for an overloaded service. */
 data class AiRun(val model: AiModel, val seconds: Float, val busy: Boolean)
 
+/** For finding faults in a search: `adb shell setprop log.tag.Taza DEBUG`. Off unless someone turns it on that way. */
+private const val LOG = "Taza"
+
 enum class ScanError { NO_KEY, INVALID_KEY, NO_INTERNET, LIMIT, MODEL_MISSING, NO_ANSWER, REJECTED, SERVER, BAD_PHOTO }
 
 sealed interface KeyTest {
@@ -153,7 +157,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as HalalApp
     private val settings = app.settings
     private val products by lazy { OpenFoodFacts(app.http) }
-    private val ai by lazy { AiClient(app.http, plainer = settings.plainer(), onPlainer = settings::setPlainer) }
+    private val ai by lazy { AiClient(app.http, plainer = settings.plainer(), onPlainer = settings::setPlainer, trace = { if (Log.isLoggable(LOG, Log.DEBUG)) Log.d(LOG, it) }) }
 
     var language by mutableStateOf(settings.language)
         private set
