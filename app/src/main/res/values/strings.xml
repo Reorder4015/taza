@@ -89,7 +89,6 @@
     <string name="gallery">Gallery</string>
     <string name="checking_product">Looking up the product</string>
     <string name="checking_photo">AI is checking your photo</string>
-    <string name="asking_ai">Asking AI about the doubtful ones</string>
     <string name="ai_finishing">AI is still checking the rest</string>
     <string name="checking_ingredients">Checking the ingredients</string>
     <string name="verdict_certified">Halal certified</string>
@@ -189,7 +188,7 @@
     <string name="section_likely_haram">Most likely haram</string>
     <string name="typical_item">Not seen in the photo. AI expects it in a product like this, so check the package or the leaflet</string>
     <string name="read_from_package">Read from the package</string>
-    <string name="verdict_front_only_text">Only the outside of the package could be read. The ingredient list wasn\'t in the photo, and the product wasn\'t found online. Take a photo of the ingredient list or the barcode.</string>
+    <string name="verdict_front_only_text">Only the outside of the package could be read. The ingredient list wasn\'t in the photo, and the product isn\'t in the product database. Take a photo of the ingredient list or the barcode.</string>
     <string name="no_results_code">This number isn\'t on the source list, so the app can\'t call it halal.</string>
     <string name="ask_ai">Ask AI</string>
     <string name="ask_ai_about">Ask AI about “%s”</string>
@@ -222,8 +221,8 @@
     <string name="search_web_word">ingredients</string>
     <string name="models_live">These are the models %1$s offers your key, newest first. Updated %2$s.</string>
     <string name="models_no_key">Once you add a key, the newest models appear here by themselves.</string>
-    <string name="web_cost">If a package shows no ingredients, AI searches the internet for them. That costs a few US cents each time.</string>
-    <string name="web_cost_gemini">If a package shows no ingredients, AI searches the internet for them. With a free Google key that works about 20 times a day. After that AI answers from memory.</string>
+    <string name="web_cost">A deeper search with AI looks things up on the internet. That costs a few US cents each time.</string>
+    <string name="web_cost_gemini">A deeper search with AI looks things up on the internet. With a free Google key that works about 20 times a day. After that AI answers from memory.</string>
     <string name="support_title">Support the app</string>
     <string name="support_text">It\'s free and has no ads. If it helps you, buy the developer a coffee.</string>
     <string name="source_code">Source code</string>
@@ -231,4 +230,22 @@
     <string name="report_wrong">Report a wrong answer</string>
     <string name="app_subtitle">Halal checker</string>
     <string name="web_similar_fine">A similar product looks halal</string>
+    <string name="status_ai_halal">Halal, according to AI</string>
+    <string name="status_ai_halal_text">AI checked this on the internet. It\'s not from the app\'s list</string>
+    <string name="ai_halal_text">The app\'s list left a doubt. AI looked it up on the internet and found nothing haram.</string>
+    <string name="ai_halal_web_text">AI found the ingredients on the internet, and nothing in them is haram or doubtful.</string>
+    <string name="ai_found">What AI found out</string>
+    <string name="search_deeper">Search deeper with AI</string>
+    <string name="search_deeper_doubts">AI looks on the internet for what the doubtful ingredients are made from. It can take half a minute.</string>
+    <string name="search_deeper_ingredients">AI looks on the internet for what this product is made of. It can take half a minute.</string>
+    <string name="searching_doubts">Finding out what the doubtful ingredients are made from. It can take half a minute.</string>
+    <string name="searching_ingredients">Finding out what this product is made of. It can take half a minute.</string>
+    <string name="doubts_title">What AI found on the internet</string>
+    <string name="doubts_note">AI can misread a page, so open the links if it matters to you.</string>
+    <string name="key_saved_for">%s key is saved</string>
+    <string name="replace_key">Replace</string>
+    <string name="cancel">Cancel</string>
+    <string name="ai_busy">The AI service was overloaded, so this took longer than usual.</string>
+    <string name="found_not_enough">That is how it\'s usually made, but nothing says so about this very product.</string>
+    <string name="still_doubtful_text">AI looked deeper, but a doubt remains. Ask the maker, look for a halal certificate, or leave it.</string>
 </resources>

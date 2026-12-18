@@ -50,7 +50,12 @@ For people who want to change the code or check the rulings. Package `kz.halalch
 
 ## Looking on the internet
 
-Runs when the ingredients can't be seen: a photo of the outside of a package that isn't in Open Food Facts, a barcode that isn't there or has no ingredients, or a product name typed in search ("Nutella"), which the first AI reply recognizes as a product.
+Every check shows its first answer without searching the internet. "Search deeper with AI" on the answer page starts a search, and only that button does (and a product name typed in search). It answers one of two questions (`Question`):
+
+- **Ingredients**: what is this product made of? For a photo of the outside of a package, or a barcode Open Food Facts has nothing on.
+- **Doubts**: what are the doubtful ingredients made from, such as E442, which isn't on the list? `Judge.settle` decides what the findings may change. Something off the list can be cleared by what it is always made from. Something the list calls doubtful needs a page about this very product. Alcohol is never cleared, and memory never clears anything.
+
+What AI clears is shown as "Halal, according to AI" in blue, never in the list's own green.
 
 It takes two requests, because a model that has to search, judge and fill in a form all at once tends to skip the search or give up:
 

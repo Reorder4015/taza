@@ -30,6 +30,7 @@ import kz.halalcheck.R
 import kz.halalcheck.data.Item
 import kz.halalcheck.data.Language
 import kz.halalcheck.data.Madhab
+import kz.halalcheck.data.Status
 import kz.halalcheck.data.Vegetarian
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,17 +52,24 @@ fun EntrySheet(item: Item, madhab: Madhab, language: Language, onDismiss: () -> 
 @Composable
 fun expandedSheetState() = rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
 
-/** Why an ingredient counts as halal although it is doubtful in the database. */
-/** The database note, or what the model said. A number off the source list always says so first. */
+/** The database note, or what the model said. A number off the source list says so first, unless a deeper search settled it. */
 @Composable
 fun itemNote(item: Item, language: Language): String? {
     item.entry?.note(language)?.let { return it }
-    val unknown = if (item.unknownCode) stringResource(R.string.unknown_code) else null
+    val unknown = if (item.unknownCode && !item.byAi) stringResource(R.string.unknown_code) else null
     return listOfNotNull(unknown, item.reason?.takeIf(String::isNotBlank)).joinToString(" ").ifEmpty { null }
 }
 
+/** Why an ingredient counts as halal although it is doubtful in the database. */
 @Composable
 fun clearedText(mark: Vegetarian) = stringResource(if (mark == Vegetarian.VEGAN) R.string.cleared_vegan else R.string.cleared_vegetarian)
+
+/** What a deeper search found out, and why that wasn't enough if the ingredient stays doubtful all the same. */
+@Composable
+fun foundText(item: Item): String? {
+    val found = item.found?.takeIf { it.reason.isNotBlank() } ?: return null
+    return if (found.status == Status.HALAL && !item.byAi) found.reason + " " + stringResource(R.string.found_not_enough) else found.reason
+}
 
 @Composable
 fun EntryDetails(item: Item, madhab: Madhab, language: Language) {
@@ -81,16 +89,17 @@ fun EntryDetails(item: Item, madhab: Madhab, language: Language) {
     }
     Spacer(Modifier.height(18.dp))
 
-    val tint = palette.of(item.status)
+    val look = item.look()
+    val tint = look.tint
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(tint.container).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconDisc(item.status.icon, tint)
+        IconDisc(look.icon, tint)
         Spacer(Modifier.width(16.dp))
         Column {
-            Text(stringResource(item.status.label), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = tint.content)
-            Text(stringResource(item.status.explanation), style = MaterialTheme.typography.bodyMedium, color = tint.content)
+            Text(stringResource(look.label), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = tint.content)
+            Text(stringResource(look.explanation), style = MaterialTheme.typography.bodyMedium, color = tint.content)
             Text(stringResource(R.string.madhab_value, stringResource(madhab.label)), style = MaterialTheme.typography.bodySmall, color = tint.content)
         }
     }
@@ -106,6 +115,11 @@ fun EntryDetails(item: Item, madhab: Madhab, language: Language) {
     if (item.typical) {
         Spacer(Modifier.height(18.dp))
         Text(stringResource(R.string.typical_item), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+    }
+    foundText(item)?.let {
+        Spacer(Modifier.height(18.dp))
+        Text(stringResource(R.string.ai_found), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(it, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge)
     }
     itemNote(item, language)?.let {
         Spacer(Modifier.height(18.dp))
@@ -126,7 +140,7 @@ fun EntryDetails(item: Item, madhab: Madhab, language: Language) {
             SectionTitle(stringResource(R.string.other_madhabs), inset = 0.dp)
             for (other in Madhab.entries.filter { it != madhab }) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StatusRing(entry.status(other))
+                    StatusRing(entry.status(other).look())
                     Text(stringResource(other.label), Modifier.weight(1f).padding(start = 14.dp), style = MaterialTheme.typography.bodyLarge)
                     Text(stringResource(entry.status(other).label), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = palette.of(entry.status(other)).content)
                 }

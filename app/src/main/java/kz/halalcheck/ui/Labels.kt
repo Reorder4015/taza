@@ -1,11 +1,15 @@
 package kz.halalcheck.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.vector.ImageVector
 import kz.halalcheck.R
 import kz.halalcheck.ai.Price
 import kz.halalcheck.ai.Provider
 import kz.halalcheck.ai.Strength
 import kz.halalcheck.data.Category
+import kz.halalcheck.data.Item
 import kz.halalcheck.data.Madhab
 import kz.halalcheck.data.Status
 import kz.halalcheck.data.Verdict
@@ -32,6 +36,17 @@ val Status.icon get() = when (this) {
     Status.LIKELY_HARAM -> Icons.Alert
     Status.HARAM -> Icons.Cross
 }
+
+/** How a status is drawn and what it is called. */
+@Immutable
+class Look(val tint: Tint, val icon: ImageVector, @get:StringRes val label: Int, @get:StringRes val explanation: Int)
+
+@Composable
+fun Status.look() = Look(palette.of(this), icon, label, explanation)
+
+/** What only AI calls halal has a name and a colour of its own. */
+@Composable
+fun Item.look() = if (byAi) Look(palette.ai, Icons.Sparkle, R.string.status_ai_halal, R.string.status_ai_halal_text) else status.look()
 
 @get:StringRes
 val Madhab.label get() = when (this) {
@@ -75,6 +90,7 @@ val Category.label get() = when (this) {
 val Verdict.label get() = when (this) {
     Verdict.CERTIFIED -> R.string.verdict_certified
     Verdict.LOOKS_HALAL -> R.string.verdict_looks_halal
+    Verdict.AI_HALAL -> R.string.status_ai_halal
     Verdict.DOUBTFUL -> R.string.verdict_doubtful
     Verdict.LIKELY_HARAM -> R.string.verdict_likely_haram
     Verdict.HARAM -> R.string.verdict_haram

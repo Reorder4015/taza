@@ -92,6 +92,7 @@ import kz.halalcheck.ui.StatusRow
 import kz.halalcheck.ui.bottomBarHeight
 import kz.halalcheck.ui.isLow
 import kz.halalcheck.ui.label
+import kz.halalcheck.ui.look
 import kz.halalcheck.ui.palette
 
 @Composable
@@ -233,7 +234,7 @@ internal fun EntryRow(entry: Entry, vm: AppViewModel, open: Item?, modifier: Mod
     }
     // "Modified starch" stands for sixteen codes, so name the others too.
     val others = if (entry.codes.size > 1) " · " + entry.codes.drop(1).sorted().joinToString(", ") else ""
-    StatusRow(entry.status(vm.madhab), title, stringResource(entry.category.label) + others, modifier, detailLines = 2, open = open?.entry == entry) { vm.show(entry) }
+    StatusRow(entry.status(vm.madhab).look(), title, stringResource(entry.category.label) + others, modifier, detailLines = 2, open = open?.entry == entry) { vm.show(entry) }
 }
 
 /** Under the results, for a word whose exact name the list doesn't have. */

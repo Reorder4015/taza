@@ -17,4 +17,4 @@ Thank you. These three things help most.
 - try the release build, not only debug,
 - never put an API key, a password or a signing key into the repository.
 
-Some things stay as they are: no accounts, no ads, no analytics, no server. An E-number that isn't on the list is never shown as halal, and neither is anything that only AI's memory speaks for.
+Some things stay as they are: no accounts, no ads, no analytics, no server. An E-number that isn't on the list is never shown in the list's green. AI can call it "Halal, according to AI", in blue, if web pages support it. What only AI's memory speaks for is never shown as halal.

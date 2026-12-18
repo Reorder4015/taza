@@ -95,25 +95,25 @@ val Edge = 20.dp
 
 /** The status as a ring in front of a row, where a to-do list has its checkbox. The row must also say the status in words. */
 @Composable
-fun StatusRing(status: Status, modifier: Modifier = Modifier) {
-    val tint = palette.of(status)
+fun StatusRing(look: Look, modifier: Modifier = Modifier) {
+    val tint = look.tint
     Box(modifier.size(24.dp).clip(CircleShape).background(tint.container).border(2.dp, tint.line, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(status.icon, contentDescription = null, tint = tint.content, modifier = Modifier.size(13.dp))
+        Icon(look.icon, contentDescription = null, tint = tint.content, modifier = Modifier.size(13.dp))
     }
 }
 
 /** One ingredient: ring, name, and a small line with the status in color and anything else in grey. [open] marks the one shown beside the list. */
 @Composable
-fun StatusRow(status: Status, title: AnnotatedString, detail: String?, modifier: Modifier = Modifier, detailLines: Int = 1, open: Boolean = false, onClick: () -> Unit) {
+fun StatusRow(look: Look, title: AnnotatedString, detail: String?, modifier: Modifier = Modifier, detailLines: Int = 1, open: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(modifier.fillMaxWidth().background(if (open) colors.surfaceContainerHigh else Color.Transparent).clickable(role = Role.Button, onClick = onClick)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatusRing(status)
+            StatusRing(look)
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     buildAnnotatedString {
-                        withStyle(SpanStyle(color = palette.of(status).content, fontWeight = FontWeight.SemiBold)) { append(stringResource(status.label)) }
+                        withStyle(SpanStyle(color = look.tint.content, fontWeight = FontWeight.SemiBold)) { append(stringResource(look.label)) }
                         if (detail != null) append("  ·  $detail")
                     },
                     Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = detailLines, overflow = TextOverflow.Ellipsis,

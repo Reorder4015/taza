@@ -2,7 +2,10 @@ package kz.halalcheck.data
 
 /** The outcomes the result screen can show. */
 enum class Verdict(val status: Status?) {
-    CERTIFIED(Status.HALAL), LOOKS_HALAL(Status.HALAL), DOUBTFUL(Status.MUSHBOOH), LIKELY_HARAM(Status.LIKELY_HARAM), HARAM(Status.HARAM), UNKNOWN(null)
+    CERTIFIED(Status.HALAL), LOOKS_HALAL(Status.HALAL),
+    /** The list alone couldn't say so. AI found the missing facts on the internet, and the screen names it as the source. */
+    AI_HALAL(Status.HALAL),
+    DOUBTFUL(Status.MUSHBOOH), LIKELY_HARAM(Status.LIKELY_HARAM), HARAM(Status.HARAM), UNKNOWN(null)
 }
 
 /** Where the model saw a flagged ingredient. */
@@ -35,7 +38,18 @@ data class Item(
     val typical: Boolean = false,
     /** Set when this answers a search the list had nothing for. */
     val asked: Asked? = null,
-)
+    /** What a deeper search found out about this doubtful ingredient. */
+    val found: Finding? = null,
+) {
+    /** Halal only because AI found out where it comes from, not because of the list. Never shown like the list's own halal. */
+    val byAi get() = found != null && status == Status.HALAL
+}
+
+/** What a deeper search says about one ingredient. [aboutProduct]: in this very product, not just in general. */
+data class Finding(val status: Status, val reason: String, val aboutProduct: Boolean)
+
+/** [findings] by place in the list of doubts that was asked about. Without [pages] they are only what the model remembers. */
+data class DoubtAnswer(val findings: Map<Int, Finding>, val explanation: String, val pages: List<WebPage> = emptyList(), val suggestions: String? = null)
 
 /**
  * [matched] means the model named something the list knows, such as shellfish for scallop, and the list's ruling is
@@ -83,6 +97,8 @@ data class Report(
     val doubtful get() = flagged.filter { it.status == Status.MUSHBOOH }
     /** How many doubts the vegetarian mark settled. */
     val cleared get() = fine.count { it.cleared != null }
+    /** What a deeper search could clear up. Alcohol is never cleared, and what was only expected in the product isn't known to be in it. */
+    val open get() = if (verdict == Verdict.HARAM || verdict == Verdict.CERTIFIED) emptyList() else flagged.filter { !it.typical && it.entry?.category != Category.ALCOHOL }
     /** The mark can be quoted as the reason, unless the label names something from a slaughtered animal all the same. */
     val markDecided get() = cleared > 0 && flagged.none { it.entry?.category == Category.ANIMAL }
 }
@@ -200,7 +216,8 @@ class Judge(private val analyzer: Analyzer, private val database: Database) {
         val report = judge("", emptyList(), false, madhab, language, answer).copy(
             front = photo?.takeIf { it.readFront }?.let { Front(listOf(it.brand, it.productName).filter(String::isNotBlank).distinct().joinToString(" "), it.frontText) },
         )
-        if (web.pages.isNotEmpty()) return report
+        // The list found nothing in these ingredients, but it was AI that found the ingredients.
+        if (web.pages.isNotEmpty()) return if (report.verdict == Verdict.LOOKS_HALAL) report.copy(verdict = Verdict.AI_HALAL) else report
         val flagged = report.flagged.map { it.copy(status = minOf(it.status, Status.LIKELY_HARAM)) }
         val verdict = when (report.verdict) {
             Verdict.HARAM -> Verdict.LIKELY_HARAM
@@ -208,6 +225,38 @@ class Judge(private val analyzer: Analyzer, private val database: Database) {
             else -> report.verdict
         }
         return report.copy(verdict = verdict, flagged = flagged, explanation = report.explanation.takeIf { verdict != Verdict.UNKNOWN })
+    }
+
+    /** Puts what a deeper search found out about the [doubts] of a report into it. */
+    fun settle(report: Report, doubts: List<Item>, answer: DoubtAnswer): Report {
+        val confirmed = answer.pages.isNotEmpty()
+        val items = report.flagged.map { item -> answer.findings[doubts.indexOf(item)]?.let { settle(item, it, confirmed) } ?: item }
+        val flagged = items.filter { it.status != Status.HALAL }.sortedByDescending { it.status }
+        val verdict = when (flagged.maxOfOrNull { it.status }) {
+            Status.HARAM -> Verdict.HARAM
+            Status.LIKELY_HARAM -> Verdict.LIKELY_HARAM
+            Status.MUSHBOOH -> Verdict.DOUBTFUL
+            else -> Verdict.AI_HALAL
+        }
+        // Its summary is only worth showing if the app went along with every one of its findings.
+        val agreed = confirmed && items.all { it.found == null || it.status == it.found.status }
+        return report.copy(verdict = verdict, flagged = flagged, fine = items.filter { it.byAi } + report.fine, explanation = answer.explanation.takeIf { agreed && it.isNotBlank() })
+    }
+
+    /**
+     * Only web pages can clear an ingredient. What the list calls doubtful depends on the source, so there the pages have
+     * to be about this very product. For something that isn't on the list, knowing what it is always made from is enough.
+     * Alcohol is never cleared. Without pages it is the model's memory, which can only add a warning.
+     */
+    private fun settle(item: Item, finding: Finding, confirmed: Boolean): Item {
+        val clears = confirmed && finding.status == Status.HALAL && item.entry?.category != Category.ALCOHOL &&
+            (finding.aboutProduct || item.entry == null && item.status == Status.MUSHBOOH)
+        val status = when {
+            clears -> Status.HALAL
+            confirmed && finding.aboutProduct -> maxOf(item.status, finding.status)
+            else -> maxOf(item.status, minOf(finding.status, Status.LIKELY_HARAM))
+        }
+        return item.copy(status = status, found = finding)
     }
 
     fun judge(

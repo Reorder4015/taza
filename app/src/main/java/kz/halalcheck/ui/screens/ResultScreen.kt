@@ -72,12 +72,15 @@ import kz.halalcheck.AppViewModel
 import kz.halalcheck.Found
 import kz.halalcheck.HalalApp
 import kz.halalcheck.Links
+import kz.halalcheck.Pending
 import kz.halalcheck.R
 import kz.halalcheck.ScanError
 import kz.halalcheck.ScanMode
 import kz.halalcheck.ScanState
 import kz.halalcheck.Screen
+import kz.halalcheck.SearchProblem
 import kz.halalcheck.ai.AiPrompt
+import kz.halalcheck.ai.Question
 import kz.halalcheck.data.Front
 import kz.halalcheck.data.Item
 import kz.halalcheck.data.Match
@@ -85,6 +88,7 @@ import kz.halalcheck.data.Report
 import kz.halalcheck.data.Status
 import kz.halalcheck.data.Vegetarian
 import kz.halalcheck.data.Verdict
+import kz.halalcheck.data.WebPage
 import kz.halalcheck.data.title
 import kz.halalcheck.net.OpenFoodFacts
 import kz.halalcheck.net.Product
@@ -103,11 +107,13 @@ import kz.halalcheck.ui.StatusRow
 import kz.halalcheck.ui.TopBar
 import kz.halalcheck.ui.centered
 import kz.halalcheck.ui.clearedText
+import kz.halalcheck.ui.foundText
 import kz.halalcheck.ui.hasTwoPanes
 import kz.halalcheck.ui.icon
 import kz.halalcheck.ui.isLow
 import kz.halalcheck.ui.itemNote
 import kz.halalcheck.ui.label
+import kz.halalcheck.ui.look
 import kz.halalcheck.ui.palette
 import okhttp3.Request
 
@@ -125,7 +131,7 @@ private fun Result(vm: AppViewModel, open: Item?) {
         AnimatedContent(vm.scan, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it::class }, label = "result") { state ->
             when (state) {
                 is ScanState.Loading -> if (state.mode == ScanMode.BARCODE && state.web == null) LoadingProduct() else LoadingPhoto(state.read, state.online, state.web)
-                is ScanState.NotFound -> NotFound(vm, state.product)
+                is ScanState.NotFound -> NotFound(vm, state)
                 is ScanState.Failed -> Failed(vm, state)
                 is ScanState.Done -> Done(vm, state, open)
             }
@@ -182,17 +188,20 @@ fun Message(icon: ImageVector, title: String, text: String, header: @Composable 
 }
 
 @Composable
-private fun NotFound(vm: AppViewModel, product: Product?) {
-    val photo = vm.aiProvider != null
+private fun NotFound(vm: AppViewModel, state: ScanState.NotFound) {
+    val product = state.product
+    val hasKey = vm.aiProvider != null
+    val problem = state.problem?.let { problemText(it) }
     Message(
         Icons.Barcode,
         stringResource(if (product == null) R.string.not_found_title else R.string.no_ingredients_title),
-        stringResource(if (photo) R.string.not_found_text else R.string.not_found_text_no_key),
+        problem ?: stringResource(if (!hasKey) R.string.not_found_text_no_key else if (state.searched) R.string.web_nothing_text else R.string.not_found_text),
         header = product?.takeIf { it.name.isNotBlank() }?.let { { ProductHeader(it) } },
     ) {
         val again = stringResource(R.string.scan_again)
-        if (photo) {
+        if (hasKey) {
             PrimaryButton(stringResource(R.string.scan_photo), { vm.startScan(ScanMode.PHOTO) }, Modifier.fillMaxWidth(), Icons.Camera)
+            if (!state.searched || problem != null) SecondaryButton(stringResource(R.string.search_deeper), vm::searchDeeper, Modifier.fillMaxWidth(), Icons.Sparkle)
             SecondaryButton(again, { vm.startScan(ScanMode.BARCODE) }, Modifier.fillMaxWidth(), Icons.Barcode)
         } else {
             PrimaryButton(again, { vm.startScan(ScanMode.BARCODE) }, Modifier.fillMaxWidth(), Icons.Barcode)
@@ -232,20 +241,23 @@ private fun Done(vm: AppViewModel, state: ScanState.Done, open: Item?) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             state.product?.let { ProductHeader(it, state.found) } ?: report.front?.takeIf { fromPhoto }?.let { FrontHeader(it) }
-            VerdictCard(vm, report, if (!state.aiPending) null else if (fromPhoto) R.string.ai_finishing else R.string.asking_ai, front = fromPhoto && report.front != null, state)
-            WebNote(state)
+            VerdictCard(vm, state, front = fromPhoto && report.front != null)
+            if (vm.aiProvider != null) DeeperSearch(vm, state)
+            SearchNote(state)
             if (report.medicine && report.flagged.isNotEmpty()) MedicineNote()
             ItemSection(stringResource(R.string.section_haram), report.haram, vm, open)
             ItemSection(stringResource(R.string.section_likely_haram), report.likelyHaram, vm, open)
             ItemSection(stringResource(R.string.section_doubtful), report.doubtful, vm, open)
-            ItemSection(stringResource(R.string.section_fine), report.fine, vm, open)
+            ItemSection(stringResource(R.string.status_ai_halal), report.fine.filter { it.byAi }, vm, open)
+            ItemSection(stringResource(R.string.section_fine), report.fine.filterNot { it.byAi }, vm, open)
             if (report.ingredientsText.isNotBlank()) IngredientsCard(report.ingredientsText)
             val note = listOfNotNull(
                 state.product?.let { stringResource(R.string.off_note) },
-                state.ai?.takeIf { !state.aiPending }?.let { stringResource(R.string.ai_note, it.model.label, it.seconds) },
+                state.ai?.let { stringResource(R.string.ai_note, it.model.label, it.seconds) },
+                state.ai?.takeIf { it.busy }?.let { stringResource(R.string.ai_busy) },
             ).joinToString("\n\n")
             Text(note, Modifier.padding(horizontal = Edge, vertical = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (state.ai != null && !state.aiPending) ReportRow(state)
+            if (state.ai != null) ReportRow(state)
         }
         PrimaryButton(
             stringResource(R.string.scan_again),
@@ -263,7 +275,7 @@ private fun ReportRow(state: ScanState.Done) {
     TextButton(
         {
             val report = state.report
-            val name = state.searchFor ?: report.front?.name ?: state.product?.name.orEmpty()
+            val name = state.name
             val title = Uri.encode("Wrong answer: $name".trim())
             val text = Uri.encode(
                 listOf(
@@ -279,10 +291,12 @@ private fun ReportRow(state: ScanState.Done) {
 }
 
 @Composable
-private fun VerdictCard(vm: AppViewModel, report: Report, pending: Int?, front: Boolean, state: ScanState.Done) {
+private fun VerdictCard(vm: AppViewModel, state: ScanState.Done, front: Boolean) {
+    val report = state.report
     val (tint, icon) = when (report.verdict) {
         Verdict.CERTIFIED -> palette.halal to Icons.Star
         Verdict.LOOKS_HALAL -> palette.halal to Icons.Check
+        Verdict.AI_HALAL -> palette.ai to Icons.Sparkle
         Verdict.DOUBTFUL -> palette.mushbooh to Icons.Question
         Verdict.LIKELY_HARAM -> palette.likelyHaram to Icons.Alert
         Verdict.HARAM -> palette.haram to Icons.Cross
@@ -290,9 +304,9 @@ private fun VerdictCard(vm: AppViewModel, report: Report, pending: Int?, front: 
     }
     val title = when {
         // Another product looks halal, which says less about the one in hand.
-        report.verdict == Verdict.LOOKS_HALAL && state.web?.match == Match.SIMILAR -> R.string.web_similar_fine
+        report.verdict == Verdict.AI_HALAL && state.web?.match == Match.SIMILAR -> R.string.web_similar_fine
         // Nothing was read off the package and nothing was found either, or only the model's memory speaks for the product.
-        report.verdict != Verdict.UNKNOWN || state.searchFor == null -> report.verdict.label
+        report.verdict != Verdict.UNKNOWN || state.unknown == null -> report.verdict.label
         state.web != null -> R.string.memory_fine_title
         else -> R.string.web_nothing_title
     }
@@ -309,74 +323,110 @@ private fun VerdictCard(vm: AppViewModel, report: Report, pending: Int?, front: 
             val text = when {
                 report.verdict == Verdict.HARAM && report.certified -> stringResource(R.string.verdict_conflict_text)
                 report.verdict == Verdict.CERTIFIED -> stringResource(R.string.verdict_certified_text)
-                report.verdict == Verdict.UNKNOWN && state.searchFor != null -> stringResource(if (state.web != null) R.string.memory_fine_text else R.string.web_nothing_text)
+                report.verdict == Verdict.UNKNOWN && state.searched != null -> stringResource(if (state.web != null) R.string.memory_fine_text else R.string.web_nothing_text)
                 report.verdict == Verdict.UNKNOWN && report.medicine -> stringResource(R.string.medicine_front_text)
                 report.verdict == Verdict.UNKNOWN && front -> stringResource(R.string.verdict_front_only_text)
                 report.verdict == Verdict.UNKNOWN -> stringResource(R.string.verdict_unknown_text)
+                report.verdict == Verdict.AI_HALAL -> listOfNotNull(stringResource(if (state.doubts == null) R.string.ai_halal_web_text else R.string.ai_halal_text), report.explanation).joinToString(" ")
                 // "Best avoided" is no advice to give about a medicine. MedicineNote says what to do instead.
                 report.verdict == Verdict.LIKELY_HARAM && report.medicine -> report.explanation
                 report.verdict == Verdict.LIKELY_HARAM -> listOfNotNull(stringResource(R.string.verdict_likely_haram_text), report.explanation).joinToString(" ")
+                report.verdict == Verdict.DOUBTFUL && state.doubts != null -> stringResource(R.string.still_doubtful_text)
                 // The mark decided, so that is what the shopper should hear, whatever the model said.
                 report.markDecided && report.verdict != Verdict.HARAM ->
                     stringResource(if (report.vegetarian == Vegetarian.VEGAN) R.string.vegan_text else R.string.vegetarian_text)
                 else -> report.explanation
             }
             if (text != null) Text(text, Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyLarge, color = tint.content)
-            if (pending != null) Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (state.pending != null) Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), color = tint.content, strokeWidth = 2.dp)
-                Text(stringResource(pending), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, color = tint.content)
+                Text(stringResource(if (state.pending == Pending.AI) R.string.ai_finishing else R.string.looking_online), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, color = tint.content)
             }
         }
     }
 }
 
-/** Says where ingredients come from that weren't on the package, with links to the pages, or a way to search by hand. */
+/** The button that sends AI to the internet for what the first answer left open, and the wait after pressing it. */
 @Composable
-private fun WebNote(state: ScanState.Done) {
-    val name = state.searchFor ?: return
-    val links = LocalUriHandler.current
+private fun DeeperSearch(vm: AppViewModel, state: ScanState.Done) {
+    val question = state.searching ?: state.question ?: return
+    val about = question == Question.INGREDIENTS
+    if (state.searching != null) Panel(palette.ai.container, Modifier.padding(top = 10.dp)) {
+        Row(Modifier.padding(18.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(24.dp), color = palette.ai.content, strokeWidth = 2.5.dp)
+            Column(Modifier.padding(start = 14.dp)) {
+                Text(stringResource(R.string.searching_web), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.ai.content)
+                Text(stringResource(if (about) R.string.searching_ingredients else R.string.searching_doubts), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = palette.ai.content)
+            }
+        }
+    } else Column(Modifier.padding(horizontal = Edge).padding(top = 14.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        SecondaryButton(stringResource(R.string.search_deeper), vm::searchDeeper, Modifier.centered(ButtonWidth), Icons.Sparkle)
+        Text(
+            stringResource(if (about) R.string.search_deeper_ingredients else R.string.search_deeper_doubts), Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** What a deeper search went by, with links to the pages, or why it found none and a way to search by hand. */
+@Composable
+private fun SearchNote(state: ScanState.Done) {
     val web = state.web
-    if (web != null) Panel(palette.neutral.container, Modifier.padding(top = 10.dp)) {
+    val doubts = state.doubts
+    if (web != null) {
+        val found = listOf(web.answer.brand, web.answer.productName).filter(String::isNotBlank).distinct().joinToString(" ")
+        val title = if (web.pages.isEmpty()) R.string.memory_title else if (web.match == Match.EXACT) R.string.web_exact else R.string.web_similar
+        Sources(stringResource(title), found, stringResource(if (web.pages.isEmpty()) R.string.memory_note else R.string.web_note), web.pages, web.suggestions)
+    }
+    if (doubts != null) {
+        val title = if (doubts.pages.isEmpty()) R.string.memory_title else R.string.doubts_title
+        Sources(stringResource(title), "", stringResource(if (doubts.pages.isEmpty()) R.string.memory_note else R.string.doubts_note), doubts.pages, doubts.suggestions)
+    }
+    state.problem?.let { problem ->
+        Panel(palette.neutral.container, Modifier.padding(top = 10.dp)) {
+            Column(Modifier.padding(18.dp)) {
+                Text(
+                    stringResource(if (problem.error == ScanError.NO_INTERNET) R.string.err_no_internet_title else R.string.search_failed_title),
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.neutral.content,
+                )
+                Text(problemText(problem), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = palette.neutral.content)
+            }
+        }
+    }
+    if (state.searching == null && (state.searched != null || state.problem != null) && web?.pages.isNullOrEmpty() && doubts?.pages.isNullOrEmpty()) {
+        val links = LocalUriHandler.current
+        val query = if (state.unknown != null) state.name + " " + stringResource(R.string.search_web_word) else (listOf(state.name) + state.report.open.take(3).map { it.label } + "halal").joinToString(" ")
+        SecondaryButton(
+            stringResource(R.string.search_web), { links.openSafely("https://www.google.com/search?q=" + Uri.encode(query.trim())) },
+            Modifier.padding(horizontal = Edge, vertical = 12.dp).centered(ButtonWidth), Icons.Link,
+        )
+    }
+}
+
+@Composable
+private fun problemText(problem: SearchProblem): String {
+    val text = if (problem.error == ScanError.NO_INTERNET) stringResource(R.string.err_no_internet_text) else stringResource(R.string.search_failed_text, problem.provider.label)
+    return listOfNotNull(text, problem.detail?.let { stringResource(R.string.err_detail, problem.provider.label, it) }).joinToString("\n\n")
+}
+
+@Composable
+private fun Sources(title: String, product: String, note: String, pages: List<WebPage>, suggestions: String?) {
+    val links = LocalUriHandler.current
+    Panel(palette.neutral.container, Modifier.padding(top = 10.dp)) {
         Column(Modifier.padding(vertical = 18.dp)) {
             val inset = Modifier.padding(horizontal = 18.dp)
-            val title = if (web.pages.isEmpty()) R.string.memory_title else if (web.match == Match.EXACT) R.string.web_exact else R.string.web_similar
-            Text(stringResource(title), inset, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.neutral.content)
-            val found = listOf(web.answer.brand, web.answer.productName).filter(String::isNotBlank).distinct().joinToString(" ")
-            if (found.isNotBlank()) Text(found, inset.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = palette.neutral.content)
-            Text(
-                stringResource(if (web.pages.isEmpty()) R.string.memory_note else R.string.web_note), inset.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodyMedium, color = palette.neutral.content,
-            )
-            for (page in web.pages) Row(
+            Text(title, inset, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.neutral.content)
+            if (product.isNotBlank()) Text(product, inset.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = palette.neutral.content)
+            Text(note, inset.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = palette.neutral.content)
+            for (page in pages) Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button) { links.openSafely(page.url) }.heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Link, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(page.title, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            web.suggestions?.takeIf { web.pages.isNotEmpty() }?.let { SearchSuggestions(it, Modifier.padding(horizontal = 12.dp)) }
+            suggestions?.takeIf { pages.isNotEmpty() }?.let { SearchSuggestions(it, Modifier.padding(horizontal = 12.dp)) }
         }
-    }
-    state.problem?.let { problem ->
-        Panel(palette.neutral.container, Modifier.padding(top = 10.dp)) {
-            Column(Modifier.padding(18.dp)) {
-                val offline = problem.error == ScanError.NO_INTERNET
-                Text(
-                    stringResource(if (offline) R.string.err_no_internet_title else R.string.search_failed_title),
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.neutral.content,
-                )
-                val text = if (offline) stringResource(R.string.err_no_internet_text) else stringResource(R.string.search_failed_text, problem.provider.label)
-                val detail = problem.detail?.let { stringResource(R.string.err_detail, problem.provider.label, it) }
-                Text(listOfNotNull(text, detail).joinToString("\n\n"), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = palette.neutral.content)
-            }
-        }
-    }
-    if (web == null || web.pages.isEmpty()) {
-        val query = name + " " + stringResource(R.string.search_web_word)
-        SecondaryButton(
-            stringResource(R.string.search_web), { links.openSafely("https://www.google.com/search?q=" + Uri.encode(query)) },
-            Modifier.padding(horizontal = Edge, vertical = 12.dp).centered(ButtonWidth), Icons.Link,
-        )
     }
 }
 
@@ -413,10 +463,10 @@ private fun ItemSection(title: String, items: List<Item>, vm: AppViewModel, open
     if (items.isEmpty()) return
     SectionTitle(title)
     for (item in items) {
-        val detail = if (item.alcoholRemains) stringResource(R.string.alcohol_remains) else itemNote(item, vm.language)
+        val detail = foundText(item) ?: if (item.alcoholRemains) stringResource(R.string.alcohol_remains) else itemNote(item, vm.language)
         val printed = if (item.typical) stringResource(R.string.typical_item) else item.printed?.let { stringResource(R.string.on_label, it) }
-        val shown = if (item.cleared != null) clearedText(item.cleared) else detail.takeIf { item.status != Status.HALAL }
-        StatusRow(item.status, AnnotatedString(item.label), listOfNotNull(printed, shown).joinToString(". ").ifEmpty { null }, detailLines = 7, open = item == open) { vm.sheet = item }
+        val shown = if (item.cleared != null) clearedText(item.cleared) else detail.takeIf { item.status != Status.HALAL || item.byAi }
+        StatusRow(item.look(), AnnotatedString(item.label), listOfNotNull(printed, shown).joinToString(". ").ifEmpty { null }, detailLines = 7, open = item == open) { vm.sheet = item }
     }
 }
 

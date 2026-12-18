@@ -88,7 +88,6 @@
     <string name="gallery">Galeri</string>
     <string name="checking_product">Ürün aranıyor</string>
     <string name="checking_photo">Yapay zekâ fotoğrafı kontrol ediyor</string>
-    <string name="asking_ai">Şüpheli olanlar yapay zekâya soruluyor</string>
     <string name="ai_finishing">Yapay zekâ gerisini kontrol ediyor</string>
     <string name="checking_ingredients">İçindekiler kontrol ediliyor</string>
     <string name="verdict_certified">Helal sertifikalı</string>
@@ -188,7 +187,7 @@
     <string name="section_likely_haram">Büyük ihtimalle haram</string>
     <string name="typical_item">Fotoğrafta görünmüyor. Yapay zekâ böyle bir üründe bulunduğunu düşünüyor, bu yüzden paketi veya prospektüsü kontrol edin</string>
     <string name="read_from_package">Paketten okunanlar</string>
-    <string name="verdict_front_only_text">Paketin yalnızca dışı okunabildi. İçindekiler listesi fotoğrafta yoktu ve ürün internette bulunamadı. İçindekiler listesinin veya barkodun fotoğrafını çekin.</string>
+    <string name="verdict_front_only_text">Paketin yalnızca dışı okunabildi. İçindekiler listesi fotoğrafta yoktu ve ürün, ürün veri tabanında da yok. İçindekiler listesinin veya barkodun fotoğrafını çekin.</string>
     <string name="no_results_code">Bu numara kaynak listede yok, bu yüzden uygulama onu helal diyemez.</string>
     <string name="ask_ai">Yapay zekâya sor</string>
     <string name="ask_ai_about">“%s” için yapay zekâya sor</string>
@@ -221,8 +220,8 @@
     <string name="search_web_word">içindekiler</string>
     <string name="models_live">%1$s tarafından anahtarınıza sunulan modeller, en yeniler üstte. Güncelleme: %2$s.</string>
     <string name="models_no_key">Anahtar ekledikten sonra en yeni modeller burada kendiliğinden görünür.</string>
-    <string name="web_cost">Ambalajda içindekiler görünmüyorsa yapay zekâ bunları internette arar. Her arama birkaç ABD senti tutar.</string>
-    <string name="web_cost_gemini">Ambalajda içindekiler görünmüyorsa yapay zekâ bunları internette arar. Ücretsiz Google anahtarıyla bu günde yaklaşık 20 kez çalışır. Sonrasında yapay zekâ hafızasından cevap verir.</string>
+    <string name="web_cost">Derin aramada yapay zekâ cevabı internette arar. Her arama birkaç ABD senti tutar.</string>
+    <string name="web_cost_gemini">Derin aramada yapay zekâ cevabı internette arar. Ücretsiz Google anahtarıyla bu günde yaklaşık 20 kez çalışır. Sonrasında yapay zekâ hafızasından cevap verir.</string>
     <string name="support_title">Uygulamayı destekleyin</string>
     <string name="support_text">Ücretsiz ve reklamsız. İşinize yarıyorsa geliştiriciye bir kahve ısmarlayın.</string>
     <string name="source_code">Kaynak kodu</string>
@@ -230,4 +229,22 @@
     <string name="report_wrong">Yanlış cevabı bildir</string>
     <string name="app_subtitle">Helal kontrolü</string>
     <string name="web_similar_fine">Benzer bir ürün helal görünüyor</string>
+    <string name="status_ai_halal">Yapay zekâya göre helal</string>
+    <string name="status_ai_halal_text">Yapay zekâ bunu internette araştırdı. Uygulamanın listesinden değil</string>
+    <string name="ai_halal_text">Uygulamanın listesi bir şüphe bıraktı. Yapay zekâ internette araştırdı ve haram bir şey bulmadı.</string>
+    <string name="ai_halal_web_text">Yapay zekâ içindekileri internette buldu. İçinde haram veya şüpheli bir şey yok.</string>
+    <string name="ai_found">Yapay zekâ ne buldu</string>
+    <string name="search_deeper">Yapay zekâ ile derin ara</string>
+    <string name="search_deeper_doubts">Yapay zekâ, şüpheli maddelerin neyden yapıldığını internette araştırır. Yarım dakika sürebilir.</string>
+    <string name="search_deeper_ingredients">Yapay zekâ, bu ürünün neyden yapıldığını internette araştırır. Yarım dakika sürebilir.</string>
+    <string name="searching_doubts">Şüpheli maddelerin neyden yapıldığı araştırılıyor. Yarım dakika sürebilir.</string>
+    <string name="searching_ingredients">Bu ürünün neyden yapıldığı araştırılıyor. Yarım dakika sürebilir.</string>
+    <string name="doubts_title">Yapay zekânın internette buldukları</string>
+    <string name="doubts_note">Yapay zekâ bir sayfayı yanlış anlayabilir. Sizin için önemliyse bağlantıları açın.</string>
+    <string name="key_saved_for">%s anahtarı kayıtlı</string>
+    <string name="replace_key">Değiştir</string>
+    <string name="cancel">İptal</string>
+    <string name="ai_busy">Yapay zekâ hizmeti yoğundu, bu yüzden kontrol her zamankinden uzun sürdü.</string>
+    <string name="found_not_enough">Genellikle böyle yapılır, ama tam bu ürün için bir doğrulama yok.</string>
+    <string name="still_doubtful_text">Yapay zekâ daha derin aradı ama şüphe kaldı. Üreticiye sorun, helal sertifikası arayın veya almayın.</string>
 </resources>

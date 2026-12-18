@@ -88,7 +88,6 @@
     <string name="gallery">Галерея</string>
     <string name="checking_product">Өнімді іздеп жатырмыз</string>
     <string name="checking_photo">ЖИ фотоны тексеріп жатыр</string>
-    <string name="asking_ai">Күмәндісін ЖИ-ден сұрап жатырмыз</string>
     <string name="ai_finishing">ЖИ қалғанын тексеріп жатыр</string>
     <string name="checking_ingredients">Құрамын тексеріп жатырмыз</string>
     <string name="verdict_certified">Халал сертификаты бар</string>
@@ -188,7 +187,7 @@
     <string name="section_likely_haram">Харам болуы ықтимал</string>
     <string name="typical_item">Суретте көрінбейді. ЖИ мұндай өнімде бұл бар деп есептейді, сондықтан қаптамасын не нұсқаулығын қараңыз</string>
     <string name="read_from_package">Қаптамадан оқылды</string>
-    <string name="verdict_front_only_text">Қаптаманың тек сырты оқылды. Құрамы суретте жоқ, ал өнім интернеттен табылмады. Құрамын не штрихкодын суретке түсіріңіз.</string>
+    <string name="verdict_front_only_text">Қаптаманың тек сырты оқылды. Құрамы суретте жоқ, өнімдер базасында да бұл өнім жоқ. Құрамын не штрихкодын суретке түсіріңіз.</string>
     <string name="no_results_code">Бұл нөмір бастапқы тізімде жоқ, сондықтан қолданба оны халал деп айта алмайды.</string>
     <string name="ask_ai">ЖИ-ден сұрау</string>
     <string name="ask_ai_about">«%s» туралы ЖИ-ден сұрау</string>
@@ -221,8 +220,8 @@
     <string name="search_web_word">құрамы</string>
     <string name="models_live">%1$s кілтіңізге беретін модельдер, жаңалары жоғарыда. Жаңартылды: %2$s.</string>
     <string name="models_no_key">Кілт қосқаннан кейін жаңа модельдер мұнда өздігінен шығады.</string>
-    <string name="web_cost">Қаптамада құрамы көрінбесе, ЖИ оны интернеттен іздейді. Әр іздеу бірнеше АҚШ центі тұрады.</string>
-    <string name="web_cost_gemini">Қаптамада құрамы көрінбесе, ЖИ оны интернеттен іздейді. Google-дің тегін кілтімен бұл күніне шамамен 20 рет істейді. Одан кейін ЖИ жадынан жауап береді.</string>
+    <string name="web_cost">Терең іздеуде ЖИ жауапты интернеттен іздейді. Әр іздеу бірнеше АҚШ центі тұрады.</string>
+    <string name="web_cost_gemini">Терең іздеуде ЖИ жауапты интернеттен іздейді. Google-дің тегін кілтімен бұл күніне шамамен 20 рет істейді. Одан кейін ЖИ жадынан жауап береді.</string>
     <string name="support_title">Қосымшаны қолдау</string>
     <string name="support_text">Тегін әрі жарнамасыз. Пайдасы тисе, әзірлеушіге кофе алып беріңіз.</string>
     <string name="source_code">Бастапқы код</string>
@@ -230,4 +229,22 @@
     <string name="report_wrong">Қате жауап туралы хабарлау</string>
     <string name="app_subtitle">Халал тексеру</string>
     <string name="web_similar_fine">Ұқсас өнім халал сияқты</string>
+    <string name="status_ai_halal">ЖИ бойынша халал</string>
+    <string name="status_ai_halal_text">ЖИ мұны интернеттен тексерді. Бұл қолданбаның тізімінен емес</string>
+    <string name="ai_halal_text">Қолданбаның тізімі күмән қалдырды. ЖИ интернеттен іздеп, харам ештеңе таппады.</string>
+    <string name="ai_halal_web_text">ЖИ құрамын интернеттен тапты, онда харам не күмәнді ештеңе жоқ.</string>
+    <string name="ai_found">ЖИ не анықтады</string>
+    <string name="search_deeper">ЖИ-мен тереңірек іздеу</string>
+    <string name="search_deeper_doubts">ЖИ күмәнді ингредиенттердің неден жасалғанын интернеттен іздейді. Жарты минуттай уақыт алуы мүмкін.</string>
+    <string name="search_deeper_ingredients">ЖИ бұл өнімнің неден жасалғанын интернеттен іздейді. Жарты минуттай уақыт алуы мүмкін.</string>
+    <string name="searching_doubts">Күмәнді ингредиенттердің неден жасалғанын іздеп жатырмыз. Жарты минуттай уақыт алуы мүмкін.</string>
+    <string name="searching_ingredients">Бұл өнімнің неден жасалғанын іздеп жатырмыз. Жарты минуттай уақыт алуы мүмкін.</string>
+    <string name="doubts_title">ЖИ интернеттен не тапты</string>
+    <string name="doubts_note">ЖИ бетті қате түсінуі мүмкін. Сіз үшін маңызды болса, сілтемелерді ашып қараңыз.</string>
+    <string name="key_saved_for">%s кілті сақталды</string>
+    <string name="replace_key">Ауыстыру</string>
+    <string name="cancel">Бас тарту</string>
+    <string name="ai_busy">ЖИ қызметіне жүктеме көп болды, сондықтан тексеру әдеттегіден ұзаққа созылды.</string>
+    <string name="found_not_enough">Әдетте осылай жасалады, бірақ дәл осы өнім туралы растау жоқ.</string>
+    <string name="still_doubtful_text">ЖИ тереңірек іздеді, бірақ күмән қалды. Өндірушіден сұраңыз, халал сертификатын іздеңіз немесе алмаңыз.</string>
 </resources>

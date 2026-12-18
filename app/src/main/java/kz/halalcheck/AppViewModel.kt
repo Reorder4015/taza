@@ -19,6 +19,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,9 +31,12 @@ import kz.halalcheck.ai.AiModel
 import kz.halalcheck.ai.AiPrompt
 import kz.halalcheck.ai.Findings
 import kz.halalcheck.ai.Provider
+import kz.halalcheck.ai.Question
 import kz.halalcheck.ai.WebSearch
+import kz.halalcheck.data.AiAnswer
 import kz.halalcheck.data.Analyzer
 import kz.halalcheck.data.Database
+import kz.halalcheck.data.DoubtAnswer
 import kz.halalcheck.data.Entry
 import kz.halalcheck.data.Item
 import kz.halalcheck.data.Judge
@@ -68,25 +72,43 @@ sealed interface ScanState {
      * [web] names the product while its ingredients are searched for on the internet.
      */
     data class Loading(val mode: ScanMode, val read: AiPrompt.Progress? = null, val online: Boolean = false, val web: String? = null) : ScanState
-    data class NotFound(val product: Product?) : ScanState
+    /** [searched] when AI has looked for it on the internet too, and [problem] if it couldn't. */
+    data class NotFound(val product: Product?, val barcode: String, val searched: Boolean = false, val problem: SearchProblem? = null) : ScanState
     /**
-     * [ai] is set when a model had its say. [aiPending] while it is still at work. For a photo, [product] is its online
-     * record, and [found] says how it was found.
+     * [ai] is set when a model had its say, and [pending] while something can still be added to this first answer. For a
+     * photo, [product] is its online record, and [found] says how it was found.
      */
     data class Done(
         val report: Report,
         val mode: ScanMode,
         val product: Product? = null,
         val ai: AiRun? = null,
-        val aiPending: Boolean = false,
+        val pending: Pending? = null,
         val found: Found? = null,
+        /** What the model read in the photo. A deeper search starts from it. */
+        val photo: AiAnswer? = null,
+        /** The product's name when its ingredients are unknown, so that they can be searched for. */
+        val unknown: String? = null,
+        /** The deeper search that is running now. */
+        val searching: Question? = null,
+        /** The last deeper search that came to an end, with or without an answer. */
+        val searched: Question? = null,
         /** Set when the ingredients came from the internet or the model's memory, not from the package. */
         val web: WebAnswer? = null,
-        /** The product's name, when the shopper may want to search the web for it themselves. */
-        val searchFor: String? = null,
+        /** Set when the doubtful ingredients were looked into. */
+        val doubts: DoubtAnswer? = null,
         /** Why the internet search didn't run, if it didn't. */
         val problem: SearchProblem? = null,
-    ) : ScanState
+    ) : ScanState {
+        /** What a deeper search could still find out, or null if there is nothing to ask. */
+        val question: Question? get() = when {
+            pending != null || searching != null -> null
+            unknown != null && web?.pages.isNullOrEmpty() -> Question.INGREDIENTS
+            report.open.isNotEmpty() && doubts?.pages.isNullOrEmpty() -> Question.DOUBTS
+            else -> null
+        }?.takeIf { it != searched || problem != null }
+        val name: String get() = unknown ?: report.front?.name?.ifBlank { null } ?: product?.run { listOf(brand, name).filter(String::isNotBlank).distinct().joinToString(" ") }.orEmpty()
+    }
     /** [detail] is the AI provider's own explanation, if it gave one. */
     data class Failed(val mode: ScanMode, val error: ScanError, val provider: Provider, val detail: String? = null) : ScanState
 }
@@ -94,8 +116,11 @@ sealed interface ScanState {
 /** How a photo led to the product's online record: a barcode in the picture, or the name on the package. */
 enum class Found { BARCODE, NAME }
 
-/** Which model answered, and how long the whole check took. */
-data class AiRun(val model: AiModel, val seconds: Float)
+/** What a first answer is still waiting for: the rest of the model's reply, or the product's online record. */
+enum class Pending { AI, RECORD }
+
+/** Which model answered, and how long the whole check took. [busy] if it had to wait for an overloaded service. */
+data class AiRun(val model: AiModel, val seconds: Float, val busy: Boolean)
 
 enum class ScanError { NO_KEY, INVALID_KEY, NO_INTERNET, LIMIT, MODEL_MISSING, NO_ANSWER, REJECTED, SERVER, BAD_PHOTO }
 
@@ -108,8 +133,11 @@ sealed interface KeyTest {
 
 data class SearchProblem(val error: ScanError, val provider: Provider, val detail: String?)
 
-/** What a product is made of according to the internet or the model's memory, if either knew. */
-private class LookUp(val web: WebAnswer?, val problem: SearchProblem? = null)
+/**
+ * What a deeper search brought back from the internet or from the model's memory, if either knew. [problem] says why the
+ * internet couldn't be searched, and [failed] that there wasn't even an answer from memory.
+ */
+private class LookUp<T>(val answer: T?, val problem: SearchProblem? = null, val failed: Boolean = false)
 
 /** A search the list has no answer for, while the AI is asked about it, or after that went wrong. */
 data class Asking(val query: String, val provider: Provider, val error: ScanError? = null, val notFood: Boolean = false, val detail: String? = null) {
@@ -124,7 +152,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as HalalApp
     private val settings = app.settings
     private val products by lazy { OpenFoodFacts(app.http) }
-    private val ai by lazy { AiClient(app.http) }
+    private val ai by lazy { AiClient(app.http, plainer = settings.plainer(), onPlainer = settings::setPlainer) }
 
     var language by mutableStateOf(settings.language)
         private set
@@ -393,6 +421,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** The last characters of a saved key, so that its owner can tell which one it is. */
+    fun keyEnding(provider: Provider): String = settings.apiKey(provider)?.takeIf { it.length > 12 }?.takeLast(4).orEmpty()
+
     fun resetKeyTest() {
         if (keyTest != KeyTest.Running) keyTest = KeyTest.Idle
     }
@@ -470,6 +501,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         return withContext(Dispatchers.Default) { Judge(analyzer ?: Analyzer(database), database) }
     }
 
+    /** The product's online record alone, with nothing read off the package. */
+    private fun Judge.judge(product: Product) = judge(product.ingredients, product.codes, product.halalLabel, madhab, language, vegetarian = product.vegetarian)
+
     private suspend fun checkBarcode(code: String) {
         val product = try {
             products.find(code, language)
@@ -477,29 +511,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             scan = ScanState.Failed(ScanMode.BARCODE, ScanError.NO_INTERNET, provider)
             return
         }
-        if (product == null || !product.hasIngredients && !product.halalLabel) {
-            scan = findByBarcode(code, product) ?: ScanState.NotFound(product)
-            return
-        }
-        val judge = judge()
-        val report = judge.judge(product.ingredients, product.codes, product.halalLabel, madhab, language, vegetarian = product.vegetarian)
-        val provider = aiProvider
-        val key = if (report.verdict == Verdict.DOUBTFUL && provider != null) settings.apiKey(provider) else null
-        scan = ScanState.Done(report, ScanMode.BARCODE, product, aiPending = key != null)
-        if (key == null || provider == null) return
-        // Still unclear, and a key is set: ask for a second opinion. If that fails, the first answer stands.
-        scan = try {
-            val unknown = report.flagged.filter { it.unknownCode }.map { it.label }
-            val request = AiPrompt.textRequest(listOf(product.brand, product.name).filter(String::isNotBlank).joinToString(" "), product.ingredients, unknown, product.vegetarian)
-            val model = models.getValue(provider)
-            // Marks come from the record only. The model has no package to look at.
-            val answer = ai.ask(provider, model, key, madhab, language, request, jpeg = null).copy(certificateVisible = false, vegetarian = null)
-            ScanState.Done(judge.judge(product.ingredients, product.codes, product.halalLabel, madhab, language, answer, product.vegetarian), ScanMode.BARCODE, product, ai = run(model))
-        } catch (_: AiException) {
-            ScanState.Done(report, ScanMode.BARCODE, product)
-        }
+        scan = if (product == null || !product.hasIngredients && !product.halalLabel) ScanState.NotFound(product, code)
+            else ScanState.Done(judge().judge(product), ScanMode.BARCODE, product)
     }
 
+    /**
+     * Every answer is shown the moment it is there. The product's online record is looked up while the model reads, and
+     * what it adds comes after. Nothing here searches the internet any further: that is up to [searchDeeper].
+     */
     private suspend fun checkPhoto(photo: String, barcode: Deferred<String?>) = coroutineScope {
         val provider = aiProvider ?: provider
         val key = settings.apiKey(provider)
@@ -511,63 +530,63 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val judge = judge()
         val model = models.getValue(provider)
         refreshModels(provider, hours = 24)
-        // A barcode in the picture leads to the product's own record, which is fetched while the model reads.
-        val online = async { barcode.await()?.let { lookUp(it) } }
+        val record = async { barcode.await()?.let { lookUp(it) } }
+        var byName: Deferred<Product?>? = null
         var early: ScanState.Done? = null
+        // A problem is shown at once. "Looks halal" has to wait for the whole answer, because the model may still find
+        // something the database doesn't know.
+        fun warn(report: Report, product: Product? = null) {
+            if (early != null || report.flagged.isEmpty()) return
+            early = ScanState.Done(report, ScanMode.PHOTO, product, pending = Pending.AI, found = Found.BARCODE.takeIf { product != null }).also { scan = it }
+        }
+        val recordFirst = launch { record.await()?.takeIf { it.hasIngredients }?.let { warn(judge.judge(it), it) } }
         val answer = try {
             ai.ask(provider, model, key, madhab, language, AiPrompt.PHOTO_REQUEST, photo) { read ->
-                if (early != null) return@ask
-                // The database can already judge a finished list. A problem is shown at once. "Looks halal" has to
-                // wait for the whole answer, because the model may still find something the database doesn't know.
-                if (read.complete) early = judge.judge(read.ingredients, emptyList(), read.certificate, madhab, language, vegetarian = read.vegetarian, medicine = read.medicine)
-                    .takeIf { it.flagged.isNotEmpty() }?.let { ScanState.Done(it, ScanMode.PHOTO, ai = run(model), aiPending = true) }
-                scan = early ?: ScanState.Loading(ScanMode.PHOTO, read)
+                val (name, brand) = read.name ?: ("" to "")
+                // Only the outside is in the photo. The name is the way to the record then, and it arrives before the rest.
+                if (byName == null && read.ingredients.isBlank() && name.isNotBlank() && !read.medicine) byName = async { if (record.await() == null) search(name, brand) else null }
+                if (read.complete) warn(judge.judge(read.ingredients, emptyList(), read.certificate, madhab, language, vegetarian = read.vegetarian, medicine = read.medicine))
+                if (early == null) scan = ScanState.Loading(ScanMode.PHOTO, read)
             }
         } catch (e: AiException) {
-            online.cancel()
+            coroutineContext.cancelChildren()
             if (e.error == AiError.MODEL_MISSING) refreshModels(provider, hours = 0) // The list is out of date.
-            scan = early?.copy(aiPending = false) ?: ScanState.Failed(ScanMode.PHOTO, e.error.toScanError(), provider, e.detail)
+            scan = early?.copy(pending = null) ?: ScanState.Failed(ScanMode.PHOTO, e.error.toScanError(), provider, e.detail)
             return@coroutineScope
         }
-
-        var found: Found? = null
-        var product = online.await()?.also { found = Found.BARCODE }
+        recordFirst.cancel()
+        val run = run(model)
         // The model may read the number under a barcode the phone couldn't decode. Its check digit was verified.
         val digits = answer.barcode?.takeIf { it != barcode.await() }
         val hasList = answer.readable && answer.ingredientsText.isNotBlank()
-        if (product == null && (digits != null || !hasList && answer.productName.isNotBlank())) {
-            scan = early ?: ScanState.Loading(ScanMode.PHOTO, online = true)
-            product = digits?.let { lookUp(it) }?.also { found = Found.BARCODE }
-            // With no barcode and no ingredient list, the name on the package is the last way to the record.
-            // Open Food Facts has no medicines, so a name match there could only be a wrong one.
-            if (product == null && !hasList && !answer.medicine) product = search(answer.productName, answer.brand)?.also { found = Found.NAME }
+
+        fun done(product: Product?, found: Found?, pending: Pending? = null): ScanState.Done {
+            val report = judge.judge(product?.ingredients.orEmpty(), product?.codes.orEmpty(), product?.halalLabel == true, madhab, language, answer, product?.vegetarian)
+            // Nothing is known about the ingredients so far, or no more than a guess.
+            val open = !hasList && product?.hasIngredients != true && (report.verdict == Verdict.UNKNOWN || report.flagged.isNotEmpty() && report.flagged.all { it.typical })
+            val name = listOf(answer.brand, answer.productName).filter(String::isNotBlank).distinct().joinToString(" ").ifBlank { answer.frontText.take(80) }
+            // The list on the photo is what the shopper holds, so that one is shown.
+            return ScanState.Done(
+                report.copy(ingredientsText = answer.ingredientsText.ifBlank { report.ingredientsText }), ScanMode.PHOTO, product, run, pending,
+                found.takeIf { product != null }, answer, unknown = name.takeIf { open && it.isNotBlank() },
+            )
         }
-        val report = judge.judge(product?.ingredients.orEmpty(), product?.codes.orEmpty(), product?.halalLabel == true, madhab, language, answer, product?.vegetarian)
-        // The list on the photo is what the shopper holds, so that one is shown.
-        val done = ScanState.Done(report.copy(ingredientsText = answer.ingredientsText.ifBlank { report.ingredientsText }), ScanMode.PHOTO, product, run(model), found = found)
-        // Only the outside was in the photo, and all there is so far is nothing or a guess: look for the ingredients on the internet.
-        val name = listOf(answer.brand, answer.productName).filter(String::isNotBlank).distinct().joinToString(" ").ifBlank { answer.frontText.take(80) }
-        val open = report.verdict == Verdict.UNKNOWN || report.flagged.isNotEmpty() && report.flagged.all { it.typical }
-        if (hasList || product?.hasIngredients == true || !open || name.isBlank()) {
-            scan = done
+
+        val ready = if (record.isCompleted) record.await() else null
+        if (hasList) {
+            if (ready == null && (barcode.await() != null || digits != null)) {
+                scan = done(null, null, Pending.RECORD)
+                scan = done(record.await() ?: digits?.let { lookUp(it) }, Found.BARCODE)
+            } else scan = done(ready, Found.BARCODE)
             return@coroutineScope
         }
-        scan = ScanState.Loading(ScanMode.PHOTO, web = name)
-        val request = AiPrompt.webRequest(answer.productName.ifBlank { name }, answer.brand, answer.frontText, answer.barcode.orEmpty(), answer.medicine)
-        val lookUp = quietlyFindOnWeb(provider, request, memory = true)
-        scan = if (lookUp.web == null) done.copy(ai = run(model), searchFor = name, problem = lookUp.problem) else
-            ScanState.Done(judge.judge(lookUp.web, answer, madhab, language), ScanMode.PHOTO, product, run(model), found = found, web = lookUp.web, searchFor = name, problem = lookUp.problem)
-    }
-
-    /** For a barcode Open Food Facts has nothing on. Null without a key, or if the internet has nothing either. */
-    private suspend fun findByBarcode(code: String, product: Product?): ScanState.Done? {
-        val provider = aiProvider ?: return null
-        val name = listOfNotNull(product?.brand, product?.name).filter(String::isNotBlank).distinct().joinToString(" ")
-        scan = ScanState.Loading(ScanMode.BARCODE, web = name.ifBlank { code })
-        // Nobody remembers barcodes, so a number alone is only worth a real search, and only an exact match counts.
-        val lookUp = quietlyFindOnWeb(provider, AiPrompt.webRequest(name, barcode = code), memory = name.isNotBlank())
-        val web = lookUp.web?.takeIf { name.isNotBlank() || it.match == Match.EXACT } ?: return null
-        return ScanState.Done(judge().judge(web, null, madhab, language), ScanMode.BARCODE, product, run(models.getValue(provider)), web = web, searchFor = name.ifBlank { code }, problem = lookUp.problem)
+        if (ready == null && early == null) scan = ScanState.Loading(ScanMode.PHOTO, online = true)
+        val byBarcode = ready ?: record.await() ?: digits?.let { lookUp(it) }
+        // With no barcode and no ingredient list, the name on the package is the last way to the record.
+        // Open Food Facts has no medicines, so a name match there could only be a wrong one.
+        val named = if (byBarcode != null || answer.medicine || answer.productName.isBlank()) null else (byName ?: async { search(answer.productName, answer.brand) }).await()
+        byName?.cancel()
+        scan = done(byBarcode ?: named, if (byBarcode != null) Found.BARCODE else Found.NAME)
     }
 
     private suspend fun checkName(name: String) {
@@ -575,69 +594,128 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         scan = ScanState.Loading(ScanMode.PHOTO, web = name)
         val product = search(name, "")?.takeIf { it.hasIngredients }
         if (product != null) {
-            scan = ScanState.Done(judge().judge(product.ingredients, product.codes, product.halalLabel, madhab, language, vegetarian = product.vegetarian), ScanMode.PHOTO, product, found = Found.NAME)
+            scan = ScanState.Done(judge().judge(product), ScanMode.PHOTO, product, found = Found.NAME)
             return
         }
-        scan = try {
-            val lookUp = findOnWeb(provider, AiPrompt.webRequest(name), memory = true)
-            val report = lookUp.web?.let { judge().judge(it, null, madhab, language) } ?: Report(Verdict.UNKNOWN, emptyList(), emptyList())
-            ScanState.Done(report, ScanMode.PHOTO, ai = run(models.getValue(provider)), web = lookUp.web, searchFor = name, problem = lookUp.problem)
-        } catch (e: AiException) {
-            ScanState.Failed(ScanMode.PHOTO, e.error.toScanError(), provider, e.detail)
+        val lookUp = findOnWeb(provider, AiPrompt.webRequest(name), memory = true)
+        // There is nothing else to show, so a failure gets the whole page and a button to try again.
+        scan = if (lookUp.failed && lookUp.problem != null) ScanState.Failed(ScanMode.PHOTO, lookUp.problem.error, provider, lookUp.problem.detail) else
+            ScanState.Done(Report(Verdict.UNKNOWN, emptyList(), emptyList()), ScanMode.PHOTO, ai = run(models.getValue(provider)), unknown = name).with(lookUp)
+    }
+
+    private suspend fun ScanState.Done.with(lookUp: LookUp<WebAnswer>) = copy(
+        report = lookUp.answer?.let { judge().judge(it, photo, madhab, language) } ?: report,
+        searching = null, searched = Question.INGREDIENTS.takeIf { !lookUp.failed }, web = lookUp.answer, problem = lookUp.problem,
+    )
+
+    /** The button on the answer page: lets AI search the internet for what the first answer had to leave open. */
+    fun searchDeeper() {
+        val state = scan
+        val provider = aiProvider ?: return
+        if (state is ScanState.NotFound) {
+            if (state.problem != null) allowSearches(provider)
+            run(ScanMode.BARCODE) { findByBarcode(provider, state) }
+            return
         }
+        val question = (state as? ScanState.Done)?.question ?: return
+        if (state.problem != null) allowSearches(provider)
+        sheet = null
+        job?.cancel()
+        scan = state.copy(searching = question, problem = null)
+        job = viewModelScope.launch {
+            scan = if (question == Question.INGREDIENTS) findIngredients(provider, state) else lookIntoDoubts(provider, state)
+        }
+    }
+
+    /** Someone who presses the button again after a refusal may have changed something, so every way is tried again. */
+    private fun allowSearches(provider: Provider) = refusedSearches.keys.removeAll { it.first == provider }
+
+    private suspend fun findIngredients(provider: Provider, state: ScanState.Done): ScanState.Done {
+        val name = state.unknown.orEmpty()
+        val request = state.photo?.let { AiPrompt.webRequest(it.productName.ifBlank { name }, it.brand, it.frontText, it.barcode.orEmpty(), it.medicine) } ?: AiPrompt.webRequest(name)
+        return state.with(findOnWeb(provider, request, memory = true))
+    }
+
+    private suspend fun lookIntoDoubts(provider: Provider, state: ScanState.Done): ScanState.Done {
+        val report = state.report
+        val doubts = report.open
+        val names = doubts.map { item -> listOfNotNull(item.entry?.title(Language.EN) ?: item.label, item.printed?.let { "(on the label: $it)" }).joinToString(" ") }
+        val request = AiPrompt.doubtsRequest(state.name, report.ingredientsText.ifBlank { state.product?.ingredients.orEmpty() }, names, report.vegetarian)
+        val lookUp = goDeeper(provider, Question.DOUBTS, request, memory = true) { model, key, findings ->
+            ai.judgeDoubts(provider, model, key, madhab, language, request, findings).takeIf { it.findings.isNotEmpty() }
+        }
+        val settled = lookUp.answer?.let { judge().settle(report, doubts, it) } ?: report
+        return state.copy(report = settled, searching = null, searched = Question.DOUBTS.takeIf { !lookUp.failed }, doubts = lookUp.answer, problem = lookUp.problem)
+    }
+
+    /** For a barcode Open Food Facts has nothing on. */
+    private suspend fun findByBarcode(provider: Provider, state: ScanState.NotFound) {
+        val product = state.product
+        val name = listOfNotNull(product?.brand, product?.name).filter(String::isNotBlank).distinct().joinToString(" ")
+        scan = ScanState.Loading(ScanMode.BARCODE, web = name.ifBlank { state.barcode })
+        // Nobody remembers barcodes, so a number alone is only worth a real search, and only an exact match counts.
+        val lookUp = findOnWeb(provider, AiPrompt.webRequest(name, barcode = state.barcode), memory = name.isNotBlank())
+        val web = lookUp.answer?.takeIf { name.isNotBlank() || it.match == Match.EXACT }
+        scan = if (web == null) state.copy(searched = !lookUp.failed, problem = lookUp.problem) else ScanState.Done(
+            judge().judge(web, null, madhab, language), ScanMode.BARCODE, product, run(models.getValue(provider)),
+            unknown = name.ifBlank { state.barcode }, searched = Question.INGREDIENTS, web = web, problem = lookUp.problem,
+        )
+    }
+
+    private suspend fun findOnWeb(provider: Provider, request: String, memory: Boolean) = goDeeper(provider, Question.INGREDIENTS, request, memory) { model, key, findings ->
+        ai.judgeFindings(provider, model, key, madhab, language, request, findings).takeIf { it.match != Match.NONE }
     }
 
     /**
-     * The ingredients of a product that can't be read off its package. Each way to search the web is tried until the key
-     * is allowed to use one. If none is, or the web has nothing, and [memory] is allowed, the model says what it knows.
+     * Each way to search the web is tried until the key is allowed to use one. If none is, or the web has nothing, and
+     * [memory] is allowed, the model says what it knows. [judged] turns notes into an answer, or null if they hold none.
+     * Never throws for a failed search: the reason comes back along with what there is.
      */
-    private suspend fun findOnWeb(provider: Provider, request: String, memory: Boolean): LookUp {
-        val key = settings.apiKey(provider) ?: throw AiException(AiError.NO_KEY)
+    private suspend fun <T : Any> goDeeper(
+        provider: Provider, question: Question, request: String, memory: Boolean, judged: suspend (AiModel, String, Findings) -> T?,
+    ): LookUp<T> {
         val model = models.getValue(provider)
-        suspend fun judged(findings: Findings) = ai.judgeFindings(provider, model, key, madhab, language, request, findings).takeIf { it.match != Match.NONE }
-        var remembered: Findings? = null
         var problem: AiException? = null
-        for (search in provider.searches) {
-            val refused = refusedSearches[provider to search]?.takeIf { SystemClock.elapsedRealtime() - it.first < 600_000 }
-            if (refused != null) {
-                problem = refused.second
-                continue
+        fun reason() = problem?.let { SearchProblem(it.error.toScanError(), provider, it.detail) }
+        try {
+            val key = settings.apiKey(provider) ?: throw AiException(AiError.NO_KEY)
+            var remembered: Findings? = null
+            for (search in provider.searches) {
+                val refused = refusedSearches[provider to search]?.takeIf { SystemClock.elapsedRealtime() - it.first < 600_000 }
+                if (refused != null) {
+                    problem = refused.second
+                    continue
+                }
+                val findings = try {
+                    ai.research(provider, model, key, question, request, search)
+                } catch (e: AiException) {
+                    if (e.error == AiError.NO_INTERNET) throw e
+                    // Which of these a key without web search gets isn't documented anywhere.
+                    if (e.error in setOf(AiError.REJECTED, AiError.LIMIT, AiError.INVALID_KEY, AiError.MODEL_MISSING))
+                        refusedSearches[provider to search] = SystemClock.elapsedRealtime() to e
+                    problem = e
+                    continue
+                }
+                problem = null
+                // No pages: it answered without searching. The next way may do better.
+                if (findings.pages.isEmpty()) remembered = findings else {
+                    judged(model, key, findings)?.let { return LookUp(it) }
+                    break
+                }
             }
-            val findings = try {
-                ai.research(provider, model, key, request, search)
-            } catch (e: AiException) {
-                if (e.error == AiError.NO_INTERNET) throw e
-                // Which of these a key without web search gets isn't documented anywhere.
-                if (e.error in setOf(AiError.REJECTED, AiError.LIMIT, AiError.INVALID_KEY, AiError.MODEL_MISSING))
-                    refusedSearches[provider to search] = SystemClock.elapsedRealtime() to e
-                problem = e
-                continue
-            }
-            problem = null
-            // No pages: it answered without searching. The next way may do better.
-            if (findings.pages.isEmpty()) remembered = findings else {
-                judged(findings)?.let { return LookUp(it) }
-                break
-            }
+            if (!memory) return LookUp(null, reason())
+            return LookUp(judged(model, key, remembered ?: ai.research(provider, model, key, question, request, search = null)), reason())
+        } catch (e: AiException) {
+            // The first refusal says more about the search than what went wrong after it.
+            if (problem == null || e.error == AiError.NO_INTERNET) problem = e
+            return LookUp(null, reason(), failed = true)
         }
-        val reason = problem?.let { SearchProblem(it.error.toScanError(), provider, it.detail) }
-        if (!memory) return LookUp(null, reason)
-        return LookUp(judged(remembered ?: ai.research(provider, model, key, request, search = null)), reason)
-    }
-
-    /** As [findOnWeb], for a check that has something to show without it. The reason for a failure is shown along. */
-    private suspend fun quietlyFindOnWeb(provider: Provider, request: String, memory: Boolean) = try {
-        findOnWeb(provider, request, memory)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        LookUp(null, SearchProblem((e as? AiException)?.error?.toScanError() ?: ScanError.NO_ANSWER, provider, (e as? AiException)?.detail))
     }
 
     /** Null when the product isn't there or can't be reached. The photo still gets its answer. */
-    private suspend fun lookUp(code: String) = quietly { products.find(code, language) }
+    private suspend fun lookUp(code: String) = quietly { withTimeoutOrNull(6_000) { products.find(code, language) } }
 
-    private suspend fun search(name: String, brand: String) = quietly { withTimeoutOrNull(12_000) { products.search(name, brand, language) } }
+    private suspend fun search(name: String, brand: String) = quietly { withTimeoutOrNull(6_000) { products.search(name, brand, language) } }
 
     /** Extras that may fail without spoiling the check. */
     private inline fun <T> quietly(block: () -> T?): T? = try {
@@ -647,7 +725,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         null
     }
 
-    private fun run(model: AiModel) = AiRun(model, (SystemClock.elapsedRealtime() - startedAt) / 1000f)
+    private fun run(model: AiModel) = AiRun(model, (SystemClock.elapsedRealtime() - startedAt) / 1000f, ai.waits > 0)
 
     private fun AiError.toScanError() = when (this) {
         AiError.NO_KEY -> ScanError.NO_KEY

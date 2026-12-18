@@ -88,7 +88,6 @@
     <string name="gallery">Галерея</string>
     <string name="checking_product">Ищем продукт</string>
     <string name="checking_photo">ИИ проверяет фото</string>
-    <string name="asking_ai">Уточняем сомнительное у ИИ</string>
     <string name="ai_finishing">ИИ ещё проверяет остальное</string>
     <string name="checking_ingredients">Проверяем состав</string>
     <string name="verdict_certified">Есть сертификат халяль</string>
@@ -188,7 +187,7 @@
     <string name="section_likely_haram">Скорее всего харам</string>
     <string name="typical_item">На фото не видно. ИИ считает, что в таком продукте это есть, поэтому проверьте упаковку или инструкцию</string>
     <string name="read_from_package">Прочитано с упаковки</string>
-    <string name="verdict_front_only_text">Удалось прочитать только упаковку снаружи. Состава на фото нет, и в интернете продукт не нашёлся. Сфотографируйте состав или штрихкод.</string>
+    <string name="verdict_front_only_text">Удалось прочитать только упаковку снаружи. Состава на фото нет, и в базе продуктов этого товара тоже нет. Сфотографируйте состав или штрихкод.</string>
     <string name="no_results_code">Этого номера нет в исходном списке, поэтому приложение не может назвать его халяльным.</string>
     <string name="ask_ai">Спросить ИИ</string>
     <string name="ask_ai_about">Спросить ИИ про «%s»</string>
@@ -221,8 +220,8 @@
     <string name="search_web_word">состав</string>
     <string name="models_live">Это модели, которые %1$s даёт вашему ключу, сначала новые. Обновлено: %2$s.</string>
     <string name="models_no_key">Когда вы добавите ключ, новые модели будут появляться здесь сами.</string>
-    <string name="web_cost">Если на упаковке не видно состава, ИИ ищет его в интернете. Каждый раз это стоит несколько центов США.</string>
-    <string name="web_cost_gemini">Если на упаковке не видно состава, ИИ ищет его в интернете. С бесплатным ключом Google это работает примерно 20 раз в день. После этого ИИ отвечает по памяти.</string>
+    <string name="web_cost">При глубоком поиске ИИ ищет ответ в интернете. Каждый раз это стоит несколько центов США.</string>
+    <string name="web_cost_gemini">При глубоком поиске ИИ ищет ответ в интернете. С бесплатным ключом Google это работает примерно 20 раз в день. После этого ИИ отвечает по памяти.</string>
     <string name="support_title">Поддержать приложение</string>
     <string name="support_text">Оно бесплатное и без рекламы. Если помогает, угостите разработчика кофе.</string>
     <string name="source_code">Исходный код</string>
@@ -230,4 +229,22 @@
     <string name="report_wrong">Сообщить об ошибке в ответе</string>
     <string name="app_subtitle">Проверка на халяль</string>
     <string name="web_similar_fine">Похожий продукт выглядит халяльным</string>
+    <string name="status_ai_halal">Халяль, по мнению ИИ</string>
+    <string name="status_ai_halal_text">ИИ проверил это в интернете. Это не из списка приложения</string>
+    <string name="ai_halal_text">Список приложения оставил сомнение. ИИ поискал в интернете и не нашёл ничего харамного.</string>
+    <string name="ai_halal_web_text">ИИ нашёл состав в интернете, и в нём нет ничего харамного или сомнительного.</string>
+    <string name="ai_found">Что выяснил ИИ</string>
+    <string name="search_deeper">Искать глубже с ИИ</string>
+    <string name="search_deeper_doubts">ИИ узнает в интернете, из чего сделаны сомнительные ингредиенты. Это может занять полминуты.</string>
+    <string name="search_deeper_ingredients">ИИ узнает в интернете, из чего состоит этот продукт. Это может занять полминуты.</string>
+    <string name="searching_doubts">Узнаём, из чего сделаны сомнительные ингредиенты. Это может занять полминуты.</string>
+    <string name="searching_ingredients">Узнаём, из чего состоит этот продукт. Это может занять полминуты.</string>
+    <string name="doubts_title">Что ИИ нашёл в интернете</string>
+    <string name="doubts_note">ИИ может неверно понять страницу. Если для вас это важно, откройте ссылки.</string>
+    <string name="key_saved_for">Ключ %s сохранён</string>
+    <string name="replace_key">Заменить</string>
+    <string name="cancel">Отмена</string>
+    <string name="ai_busy">Сервис ИИ был перегружен, поэтому проверка заняла больше времени, чем обычно.</string>
+    <string name="found_not_enough">Обычно его делают так, но об этом конкретном продукте подтверждения нет.</string>
+    <string name="still_doubtful_text">ИИ поискал глубже, но сомнение осталось. Спросите производителя, поищите халяль-сертификат или не берите.</string>
 </resources>

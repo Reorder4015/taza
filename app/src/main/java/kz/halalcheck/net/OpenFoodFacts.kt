@@ -2,6 +2,7 @@ package kz.halalcheck.net
 
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -16,9 +17,13 @@ import kz.halalcheck.data.Language
 import kz.halalcheck.data.Vegetarian
 import kz.halalcheck.data.editDistance
 import kz.halalcheck.data.normalize
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 data class Product(
     val barcode: String,
@@ -46,11 +51,10 @@ class OpenFoodFacts(
             .addPathSegment(barcode)
             .addQueryParameter("fields", fields(language))
             .build()
-        http.newCall(Request.Builder().url(url).header("User-Agent", USER_AGENT).build()).execute().use { response ->
-            if (response.code == 404) return@withContext null
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            parse(barcode, response.body.string(), language)
-        }
+        val (code, body) = fetch(url)
+        if (code == 404) return@withContext null
+        if (code !in 200..299) throw IOException("HTTP $code")
+        parse(barcode, body, language)
     }
 
     /**
@@ -91,14 +95,24 @@ class OpenFoodFacts(
         }
     }
 
-    private fun get(url: okhttp3.HttpUrl): String =
-        http.newCall(Request.Builder().url(url).header("User-Agent", USER_AGENT).build()).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            response.body.string()
-        }
+    private suspend fun get(url: HttpUrl): String {
+        val (code, body) = fetch(url)
+        if (code !in 200..299) throw IOException("HTTP $code")
+        return body
+    }
+
+    /** The status and the text of a page. Giving up on it stops the request itself, so a slow server can't hold up an answer. */
+    private suspend fun fetch(url: HttpUrl): Pair<Int, String> = suspendCancellableCoroutine { waiting ->
+        val call = http.newCall(Request.Builder().url(url).header("User-Agent", USER_AGENT).build())
+        waiting.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = waiting.resumeWith(Result.failure(e))
+            override fun onResponse(call: Call, response: Response) = waiting.resumeWith(runCatching { response.use { it.code to it.body.string() } })
+        })
+    }
 
     companion object {
-        const val USER_AGENT = "Taza/1.7 (Android; kz.halalcheck)"
+        const val USER_AGENT = "Taza/1.8 (Android; kz.halalcheck)"
 
         private fun fields(language: Language) = language.tag.let { tag ->
             "product_name,product_name_$tag,brands,image_front_small_url,ingredients_text,ingredients_text_$tag,ingredients_text_en,additives_tags,labels_tags"

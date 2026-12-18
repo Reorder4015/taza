@@ -25,7 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +38,11 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -52,6 +58,7 @@ import kz.halalcheck.ai.Provider
 import kz.halalcheck.ui.ButtonWidth
 import kz.halalcheck.ui.DropDown
 import kz.halalcheck.ui.Edge
+import kz.halalcheck.ui.IconDisc
 import kz.halalcheck.ui.Icons
 import kz.halalcheck.ui.Page
 import kz.halalcheck.ui.PrimaryButton
@@ -102,14 +109,23 @@ fun AiSetup(vm: AppViewModel) {
 
     // Kept only in memory: never in saved state, so a typed key isn't written to disk in plain text.
     val typed = remember(provider) { TextFieldState() }
-    LaunchedEffect(typed) { snapshotFlow { typed.text.toString() }.drop(1).collect { vm.resetKeyTest() } }
+    LaunchedEffect(typed) { snapshotFlow { typed.text.toString() }.drop(1).collect { if (it.isNotEmpty()) vm.resetKeyTest() } }
     val keyboard = LocalSoftwareKeyboardController.current
     val test = { keyboard?.hide(); vm.testKey(provider, typed.text.toString()) }
     val running = vm.keyTest == KeyTest.Running
-    OutlinedSecureTextField(
+    // With a key saved, an empty box would look as if there was none. It only opens to put another key in.
+    var replacing by remember(provider, hasKey) { mutableStateOf(false) }
+    LaunchedEffect(vm.keyTest) {
+        if (vm.keyTest == KeyTest.Passed) {
+            typed.clearText()
+            replacing = false
+        }
+    }
+    if (hasKey && !replacing) SavedKey(provider.label, remember(provider, vm.keyTest) { vm.keyEnding(provider) })
+    else OutlinedSecureTextField(
         typed,
         Modifier.fillMaxWidth().padding(horizontal = Edge),
-        label = { Text(stringResource(if (hasKey) R.string.key_saved else R.string.paste_key)) },
+        label = { Text(stringResource(R.string.paste_key)) },
         placeholder = { Text(provider.keyHint) },
         enabled = !running,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
@@ -122,9 +138,12 @@ fun AiSetup(vm: AppViewModel) {
         ),
     )
     Row(Modifier.padding(start = Edge, end = Edge, top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PrimaryButton(stringResource(R.string.test_key), test, enabled = !running && (typed.text.isNotBlank() || hasKey))
+        PrimaryButton(stringResource(R.string.test_key), test, enabled = !running && (typed.text.isNotBlank() || hasKey && !replacing))
         if (running) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(24.dp), strokeWidth = 2.5.dp)
-        if (hasKey && !running) TextButton({ typed.clearText(); vm.removeKey(provider) }) { Text(stringResource(R.string.remove_key)) }
+        if (hasKey && !running) {
+            TextButton({ typed.clearText(); vm.resetKeyTest(); replacing = !replacing }) { Text(stringResource(if (replacing) R.string.cancel else R.string.replace_key)) }
+            if (!replacing) TextButton({ typed.clearText(); vm.removeKey(provider) }) { Text(stringResource(R.string.remove_key)) }
+        }
     }
     when (val result = vm.keyTest) {
         KeyTest.Passed -> TestResult(Icons.Check, palette.halal, stringResource(R.string.key_works))
@@ -148,6 +167,21 @@ fun AiSetup(vm: AppViewModel) {
         }
         val links = LocalUriHandler.current
         SecondaryButton(stringResource(R.string.open_key_page), { links.openSafely(provider.keyPage) }, Modifier.padding(top = 4.dp).centered(ButtonWidth), Icons.Link)
+    }
+}
+
+/** Stands where the key would be typed, so that a saved key is plain to see. Only its last characters are shown. */
+@Composable
+private fun SavedKey(service: String, ending: String) {
+    Row(
+        Modifier.padding(horizontal = Edge).fillMaxWidth().clip(MaterialTheme.shapes.medium).background(palette.halal.container).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconDisc(Icons.Check, palette.halal, 40.dp)
+        Column(Modifier.padding(start = 14.dp)) {
+            Text(stringResource(R.string.key_saved_for, service), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = palette.halal.content)
+            Text("\u2022".repeat(10) + " " + ending, Modifier.clearAndSetSemantics { contentDescription = ending }, style = MaterialTheme.typography.bodyLarge, color = palette.halal.content)
+        }
     }
 }
 

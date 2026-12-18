@@ -66,6 +66,14 @@ class Settings(context: Context) {
 
     fun setModel(provider: Provider, model: AiModel) = prefs.edit { putString("model_${provider.name}", model.id) }
 
+    /** The requests each model has to get in a plainer form, forgotten after a week in case the service has changed. */
+    fun plainer(): Map<String, Int> = prefs.all.keys.filter { it.startsWith("plainer_") }.mapNotNull { key ->
+        val (level, day) = prefs.getString(key, null)?.split(' ')?.mapNotNull(String::toLongOrNull)?.takeIf { it.size == 2 } ?: return@mapNotNull null
+        (key.removePrefix("plainer_") to level.toInt()).takeIf { System.currentTimeMillis() / DAY - day in 0..6 }
+    }.toMap()
+
+    fun setPlainer(model: String, level: Int) = prefs.edit { putString("plainer_$model", "$level ${System.currentTimeMillis() / DAY}") }
+
     var wallpaperColors: Boolean
         get() = prefs.getBoolean("wallpaper_colors", false)
         set(value) = prefs.edit { putBoolean("wallpaper_colors", value) }
@@ -75,6 +83,10 @@ class Settings(context: Context) {
     val aiProvider: Provider? get() = provider.takeIf(::hasApiKey) ?: Provider.entries.firstOrNull(::hasApiKey)
     fun apiKey(provider: Provider): String? = vault.get(provider.name)
     fun setApiKey(provider: Provider, key: String?) = vault.set(provider.name, key)
+
+    private companion object {
+        const val DAY = 86_400_000L
+    }
 }
 
 /** API keys, encrypted with an AES key that never leaves the Android Keystore. Never log these. */

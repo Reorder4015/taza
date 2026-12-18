@@ -31,6 +31,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import kz.halalcheck.data.AiAnswer
 import kz.halalcheck.data.AiRuling
+import kz.halalcheck.data.DoubtAnswer
 import kz.halalcheck.data.Language
 import kz.halalcheck.data.Madhab
 import kz.halalcheck.data.WebAnswer
@@ -58,11 +59,18 @@ class AiClient(
     http: OkHttpClient,
     /** How long to wait before asking an overloaded service again, in milliseconds. */
     private val pauses: List<Long> = listOf(1_000, 3_000),
+    /** How much has to be left out of a request before a model takes it, by model id. */
+    plainer: Map<String, Int> = emptyMap(),
+    /** Hears about a new entry for [plainer], so that the next start of the app doesn't run into the same refusal. */
+    private val onPlainer: (String, Int) -> Unit = { _, _ -> },
     private val baseUrl: (Provider) -> String = Provider::baseUrl,
 ) {
 
-    /** How much has to be left out of a request before a model takes it, by model id. Kept until the app closes. */
-    private val plainer = ConcurrentHashMap<String, Int>()
+    private val plainer = ConcurrentHashMap(plainer)
+
+    /** How many times the last [ask] had to wait because the service was overloaded. */
+    @Volatile var waits = 0
+        private set
 
     private val http = http.newBuilder()
         .readTimeout(60, TimeUnit.SECONDS)
@@ -77,6 +85,7 @@ class AiClient(
         provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, jpeg: String?,
         onProgress: (AiPrompt.Progress) -> Unit = {},
     ): AiAnswer = coroutineScope {
+        waits = 0
         val progress = Channel<AiPrompt.Progress>(Channel.CONFLATED)
         val listener = launch { for (step in progress) onProgress(step) }
         val text = try {
@@ -114,23 +123,25 @@ class AiClient(
         // 0 is the full request, 1 has the format in words only, 2 also leaves the amount of thinking to the model.
         var level = maxOf(plainer[model.id] ?: 0, if (schema != null) 0 else 1)
         var rejected = false
-        var waits = 0
+        var waited = 0
         while (true) {
             var answering = false
             try {
                 val instructions = if (schema == null || level == 0) system else system + "\n\n" + AiPrompt.formatInWords(schema)
                 val asked = if (level == 2) model.copy(effort = null) else model
                 val text = askOnce(provider, asked, key, instructions, schema.takeIf { level == 0 }, request, jpeg, web, json = schema != null) { answering = true; onText(it) }
-                if (rejected) plainer[model.id] = level
+                if (rejected) { plainer[model.id] = level; onPlainer(model.id, level) }
                 return text
             } catch (e: AiException) {
                 when {
                     // With web search the search itself is the likeliest reason, and the caller has another way then.
                     e.error == AiError.REJECTED && web == null && level < (if (model.effort == null) 1 else 2) -> { level++; rejected = true }
-                    e.error == AiError.SERVER && !answering && waits < pauses.size -> {
-                        delay(pauses[waits++])
+                    // A search has other ways to fall back on, so it doesn't wait as long.
+                    e.error == AiError.SERVER && !answering && waited < (if (web == null) pauses.size else minOf(1, pauses.size)) -> {
+                        waits++
+                        delay(pauses[waited++])
                         // Some services answer a format they can't handle with a server error.
-                        if (waits == pauses.size) level = maxOf(level, 1)
+                        if (waited == pauses.size) level = maxOf(level, 1)
                     }
                     else -> throw e
                 }
@@ -161,17 +172,17 @@ class AiClient(
     }
 
     /**
-     * The first step for a product whose ingredients the shopper can't show: what the web says about them, or with no
-     * [search] what the model remembers. The answer is plain text. See [judgeFindings] for the second step.
+     * The first step of a deeper search: what the web says, or with no [search] what the model remembers. The answer is
+     * plain text. See [judgeFindings] and [judgeDoubts] for the second step.
      */
-    suspend fun research(provider: Provider, model: AiModel, key: String, request: String, search: WebSearch?): Findings {
+    suspend fun research(provider: Provider, model: AiModel, key: String, question: Question, request: String, search: WebSearch?): Findings {
         val pages = WebPages()
-        val system = AiPrompt.researchSystem(search != null)
+        val system = AiPrompt.lookUpSystem(question, search != null)
         val text = when (search) {
             null -> complete(provider, model, key, system, null, request, null) { }
             WebSearch.MODEL -> complete(provider, model, key, system, null, request, null, pages) { }
             WebSearch.OLDER -> complete(provider, Provider.OLDER_SEARCH, key, system, null, request, null, pages) { }
-            WebSearch.LIVE -> searchLive(key, system + "\n\n" + AiPrompt.LIVE_RULES, request, pages)
+            WebSearch.LIVE -> searchLive(key, question, system + "\n\n" + AiPrompt.LIVE_RULES, request, pages)
         }
         if (text.isBlank()) throw AiException(AiError.BAD_REPLY)
         return Findings(text, pages.best(), pages.suggestions)
@@ -187,11 +198,21 @@ class AiClient(
         }
     }
 
+    /** The second step for doubtful ingredients. */
+    suspend fun judgeDoubts(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, findings: Findings): DoubtAnswer {
+        val text = complete(provider, model, key, AiPrompt.doubtsJudge(madhab, language), AiPrompt.doubtsSchema, AiPrompt.notesRequest(request, findings.text), null) { }
+        return try {
+            AiPrompt.parseDoubts(text).copy(pages = findings.pages, suggestions = findings.suggestions)
+        } catch (_: Exception) {
+            throw AiException(AiError.BAD_REPLY)
+        }
+    }
+
     /**
      * Asks Google's live model, which may search the web with any key. It only speaks over a WebSocket and only answers
      * aloud, so it hands the list over as the arguments of a function call, and its voice is ignored.
      */
-    private suspend fun searchLive(key: String, system: String, request: String, web: WebPages): String {
+    private suspend fun searchLive(key: String, question: Question, system: String, request: String, web: WebPages): String {
         val messages = Channel<JsonObject>(Channel.UNLIMITED)
         val handshake = try {
             Request.Builder().url(baseUrl(Provider.GEMINI).removeSuffix("/v1beta") + LIVE_PATH).header("x-goog-api-key", key).build()
@@ -217,7 +238,7 @@ class AiClient(
         var reminded = false
         fun say(text: String) = socket.send(buildJsonObject { putJsonObject("realtimeInput") { put("text", text) } }.toString())
         try {
-            socket.send(liveSetup(system).toString())
+            socket.send(liveSetup(question, system).toString())
             val deadline = System.nanoTime() + LIVE_LIMIT * 1_000_000
             while (true) {
                 // With the list in hand only the links can still be missing. They are worth a moment, not more.
@@ -227,7 +248,7 @@ class AiClient(
                 web.collect(message)
                 if ("setupComplete" in message) say(request)
                 message["toolCall"]?.jsonObject?.get("functionCalls")?.jsonArray?.firstOrNull()?.jsonObject?.let { call ->
-                    call["args"]?.jsonObject?.let { findings = AiPrompt.liveNotes(it) }
+                    call["args"]?.jsonObject?.let { findings = AiPrompt.liveNotes(question, it) }
                     socket.send(liveReply(call).toString())
                 }
                 if (findings != null && web.best().isNotEmpty()) break
@@ -357,7 +378,7 @@ class AiClient(
             }
         }
 
-        internal fun liveSetup(system: String) = buildJsonObject {
+        internal fun liveSetup(question: Question, system: String) = buildJsonObject {
             putJsonObject("setup") {
                 put("model", "models/" + Provider.LIVE_SEARCH)
                 putJsonObject("generationConfig") { putJsonArray("responseModalities") { add("AUDIO") } }
@@ -365,7 +386,7 @@ class AiClient(
                 putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", system) } } }
                 putJsonArray("tools") {
                     addJsonObject { putJsonObject("googleSearch") { } }
-                    addJsonObject { putJsonArray("functionDeclarations") { add(AiPrompt.liveFunction) } }
+                    addJsonObject { putJsonArray("functionDeclarations") { add(AiPrompt.liveFunction(question)) } }
                 }
             }
         }

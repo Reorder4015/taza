@@ -9,6 +9,7 @@ import java.security.MessageDigest
 import java.util.Base64
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -20,6 +21,7 @@ import kz.halalcheck.ai.AiException
 import kz.halalcheck.ai.AiPrompt
 import kz.halalcheck.ai.Findings
 import kz.halalcheck.ai.Provider
+import kz.halalcheck.ai.Question
 import kz.halalcheck.ai.WebSearch
 import kz.halalcheck.data.AiAdditive
 import kz.halalcheck.data.AiRuling
@@ -183,7 +185,7 @@ class AiClientTest {
                     assertEquals("OBJECT", schema.jsonObject["type"]!!.jsonPrimitive.content)
                     assertFalse("additionalProperties" in schema.toString())
                     val order = schema.jsonObject["propertyOrdering"]!!.jsonArray.map { it.jsonPrimitive.content }
-                    assertEquals("the short facts first", "product_name", order.first())
+                    assertEquals("the short facts first", "medicine", order.first())
                     assertTrue("the list before the long parts", order.indexOf("ingredients_text") < order.indexOf("additives"))
                     assertTrue("enum values keep their case", "\"CANNOT_DETERMINE\"" in schema.toString())
                 }
@@ -286,7 +288,7 @@ class AiClientTest {
         ),
     )
     private val question = AiPrompt.webRequest("Ibufen", medicine = true)
-    private fun research(provider: Provider, search: WebSearch? = WebSearch.MODEL) = runBlocking { client.research(provider, provider.recommendedModel, "secret-key", question, search) }
+    private fun research(provider: Provider, search: WebSearch? = WebSearch.MODEL) = runBlocking { client.research(provider, provider.recommendedModel, "secret-key", Question.INGREDIENTS, question, search) }
 
     @Test fun `asks the web a plain question and reports the sources`() = webReplies.forEach { (provider, body) ->
         status = 200; reply = body
@@ -355,7 +357,7 @@ class AiClientTest {
             serving.join(5_000)
         }
     }
-    private fun AiClient.searchLive() = runBlocking { research(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", question, WebSearch.LIVE) }
+    private fun AiClient.searchLive(about: Question = Question.INGREDIENTS) = runBlocking { research(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", about, question, WebSearch.LIVE) }
     private val grounding = """{"serverContent":{"groundingMetadata":{"groundingChunks":[{"web":{"uri":"https://vertexaisearch.cloud.google.com/r/1","title":"vidal.ru"}}]}}}"""
 
     @Test fun `the live model hands over the list and its links`() {
@@ -398,6 +400,64 @@ class AiClientTest {
         assertEquals("1011: You exceeded your current quota, ...", error?.detail)
     }
 
+    @Test fun `the live model can look into doubtful ingredients too`() = live({ read, write, _ ->
+        val setup = read()
+        assertTrue(setup, "\"findings\"" in setup && "This product:" in setup && "Brand and full name" !in setup)
+        write("""{"setupComplete":{}}"""); read()
+        write("""{"toolCall":{"functionCalls":[{"id":"1","name":"save_findings","args":{"findings":"1. In general: rapeseed oil"}}]}}"""); read()
+        write(grounding)
+    }) { client, _ -> assertEquals("Findings: 1. In general: rapeseed oil", client.searchLive(Question.DOUBTS).text) }
+
+    @Test fun `doubtful ingredients are judged by their number`() {
+        val request = AiPrompt.doubtsRequest("Cadburys  Freddo", "Milk, sugar, E442,\nE476", listOf("E442", "E471 Mono- and diglycerides"), Vegetarian.VEGETARIAN)
+        assertEquals("Product: Cadburys Freddo\nThe package has a vegetarian mark.\nIngredient list: Milk, sugar, E442, E476\nDoubtful ingredients:\n1. E442\n2. E471 Mono- and diglycerides", request)
+        val judged = """{"ingredients":[{"number":1,"about":"GENERAL","status":"HALAL","reason":"From rapeseed oil — no alcohol [1]."},{"number":2,"about":"PRODUCT","status":"MUSHBOOH","reason":"Not stated."}],"explanation":"One is clear."}"""
+        status = 200; reply = stream("""{"candidates":[{"content":{"parts":[{"text":${JsonPrimitive(judged)}}]}}]}""")
+        val findings = Findings("1. In general: rapeseed oil", listOf(WebPage("cadbury.co.uk", "https://cadbury.co.uk")), null)
+        val read = runBlocking { client.judgeDoubts(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.RU, request, findings) }
+        assertEquals(setOf(0, 1), read.findings.keys)
+        assertEquals(Status.HALAL, read.findings.getValue(0).status)
+        assertFalse(read.findings.getValue(0).aboutProduct)
+        assertTrue(read.findings.getValue(0).reason, read.findings.getValue(0).reason.startsWith("From rapeseed oil, no alcohol"))
+        assertTrue(read.findings.getValue(1).aboutProduct)
+        assertEquals(findings.pages, read.pages)
+        assertTrue("no second search", "googleSearch" !in lastBody && "responseSchema" in lastBody && "in Russian" in lastBody)
+    }
+
+    @Test fun `the name arrives before the rest so the record can be looked up early`() {
+        val start = "{\"ingredients_text\":\"\",\"readable\":false,\"product_name\":\"Freddo \\\"mini\\\"\","
+        assertEquals(null, AiPrompt.ingredientsSoFar(start + "\"brand\":\"Cadb")!!.name)
+        assertEquals("Freddo \"mini\"" to "Cadburys", AiPrompt.ingredientsSoFar(start + "\"brand\":\"Cadburys\"")!!.name)
+        assertTrue("the list comes first in the reply", AiPrompt.schema.toString().run { indexOf("\"ingredients_text\"") < indexOf("\"product_name\"") })
+    }
+
+    @Test fun `what a model refused once is remembered for the next start`() {
+        val learned = mutableMapOf<String, Int>()
+        val model = Provider.GEMINI.recommendedModel
+        fun client(known: Map<String, Int>) = AiClient(OkHttpClient(), pauses = emptyList(), plainer = known, onPlainer = { id, level -> learned[id] = level }) { "http://127.0.0.1:${server.address.port}" }
+        first += 400 to """{"error":{"code":400,"message":"The specified schema produces a constraint that has too many states."}}"""
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        runBlocking { client(emptyMap()).ask(Provider.GEMINI, model, "k", Madhab.HANAFI, Language.EN, "Check", null) }
+        assertEquals(mapOf(model.id to 1), learned)
+        bodies.clear()
+        runBlocking { client(learned.toMap()).ask(Provider.GEMINI, model, "k", Madhab.HANAFI, Language.EN, "Check", null) }
+        assertEquals("no wasted first try", 1, bodies.size)
+        assertFalse("responseSchema" in lastBody)
+    }
+
+    @Test fun `a product database that hangs can't hold up the answer`() {
+        ServerSocket(0, 5, InetAddress.getByName("127.0.0.1")).use { silent -> // Takes the request and never answers.
+            val address = "http://127.0.0.1:${silent.localPort}"
+            val start = System.nanoTime()
+            val found = runBlocking {
+                withTimeoutOrNull(300) { OpenFoodFacts(OkHttpClient(), address, address).search("Freddo", "Cadbury", Language.EN) }
+                    ?: withTimeoutOrNull(300) { OpenFoodFacts(OkHttpClient(), address, address).find("5000159461122", Language.EN) }
+            }
+            assertEquals(null, found)
+            assertTrue("gave up in time", System.nanoTime() - start < 3_000_000_000)
+        }
+    }
+
     @Test fun `lists the models of a key`() {
         status = 200; reply = """{"models":[{"name":"models/gemini-3.5-flash-lite","displayName":"Gemini 3.5 Flash-Lite","supportedGenerationMethods":["generateContent"]}]}"""
         assertEquals(listOf("gemini-3.5-flash-lite"), runBlocking { client.models(Provider.GEMINI, "k") }.map { it.id })
@@ -413,7 +473,8 @@ class AiClientTest {
             assertTrue(text, text.lines().none { it.startsWith("    ") })
             assertTrue("Hanafi school: from the sea" in text && "MUSHBOOH: could be halal" in text)
         }
-        for (search in listOf(true, false)) assertTrue(AiPrompt.researchSystem(search).lines().none { it.startsWith("    ") })
+        assertTrue(AiPrompt.doubtsJudge(Madhab.HANAFI, Language.EN).run { lines().none { it.startsWith("    ") } && "MUSHBOOH: could be halal" in this })
+        for (question in Question.entries) for (search in listOf(true, false)) assertTrue(AiPrompt.lookUpSystem(question, search).lines().none { it.startsWith("    ") })
     }
 
     @Test fun `small gaps in a free-form reply are filled with care`() {

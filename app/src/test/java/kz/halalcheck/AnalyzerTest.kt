@@ -6,6 +6,8 @@ import kz.halalcheck.data.AiFlag
 import kz.halalcheck.data.AiRuling
 import kz.halalcheck.data.Analyzer
 import kz.halalcheck.data.Concern
+import kz.halalcheck.data.DoubtAnswer
+import kz.halalcheck.data.Finding
 import kz.halalcheck.data.Judge
 import kz.halalcheck.data.Language
 import kz.halalcheck.data.Madhab
@@ -413,7 +415,7 @@ class AnalyzerTest {
         WebAnswer(answer(text, verdict, flags = flags).copy(productName = "Product", medicine = medicine), match, List(pages) { WebPage("shop.kz", "https://shop.kz/$it") })
 
     @Test fun `ingredients from the internet are judged like a label`() {
-        assertEquals(Verdict.LOOKS_HALAL, judge.judge(web("sugar, water, salt"), null, Madhab.HANAFI, Language.EN).verdict)
+        assertEquals("AI found the list, so AI is named", Verdict.AI_HALAL, judge.judge(web("sugar, water, salt"), null, Madhab.HANAFI, Language.EN).verdict)
         assertEquals(Verdict.HARAM, judge.judge(web("sugar, carmine"), null, Madhab.HANAFI, Language.EN).verdict)
         // The list decides even when the model calls it halal.
         assertTrue(judge.judge(web("ibuprofen, glycerol, gelatin", medicine = true), null, Madhab.HANAFI, Language.EN).verdict in setOf(Verdict.DOUBTFUL, Verdict.LIKELY_HARAM))
@@ -430,6 +432,45 @@ class AnalyzerTest {
 
     @Test fun `a web page can't lend its halal mark to the package`() {
         val certified = web("sugar, water").let { it.copy(answer = it.answer.copy(certificateVisible = true)) }
-        assertEquals(Verdict.LOOKS_HALAL, judge.judge(certified, null, Madhab.HANAFI, Language.EN).verdict)
+        assertEquals(Verdict.AI_HALAL, judge.judge(certified, null, Madhab.HANAFI, Language.EN).verdict)
+    }
+
+    private fun found(report: Report, vararg findings: Finding, pages: Int = 1) =
+        judge.settle(report, report.open, DoubtAnswer(findings.withIndex().associate { it.index to it.value }, "All clear.", List(pages) { WebPage("maker.com", "https://maker.com") }))
+    private fun general(status: Status) = Finding(status, "From rapeseed oil.", aboutProduct = false)
+    private fun inProduct(status: Status) = Finding(status, "The maker says it is from plants.", aboutProduct = true)
+
+    @Test fun `AI can clear a number that isn't on the list, under its own label`() {
+        val freddo = veg("Sugar, cocoa butter, milk, emulsifiers (E442, E476)")
+        assertEquals(Verdict.DOUBTFUL, freddo.verdict)
+        assertEquals(listOf("E442"), freddo.open.map { it.label })
+        val settled = found(freddo, general(Status.HALAL))
+        assertEquals("never the list's own halal", Verdict.AI_HALAL, settled.verdict)
+        assertTrue(settled.flagged.isEmpty())
+        assertEquals(listOf("E442"), settled.fine.filter { it.byAi }.map { it.label })
+        assertEquals("All clear.", settled.explanation)
+        assertTrue("the list's own are not marked as AI's", settled.fine.any { !it.byAi })
+    }
+
+    @Test fun `what the list calls doubtful needs a page about this product`() {
+        val cake = report("Flour, sugar, E471")
+        val general = found(cake, general(Status.HALAL))
+        assertEquals(Verdict.DOUBTFUL, general.verdict)
+        assertEquals("the reason is still shown", "From rapeseed oil.", general.flagged.single().found?.reason)
+        assertEquals("a summary that says otherwise is not", null, general.explanation)
+        assertEquals(Verdict.AI_HALAL, found(cake, inProduct(Status.HALAL)).verdict)
+        assertEquals(Verdict.HARAM, found(cake, inProduct(Status.HARAM)).verdict)
+        assertEquals(Verdict.LIKELY_HARAM, found(cake, general(Status.HARAM)).verdict)
+        assertEquals("one answer is missing", Verdict.DOUBTFUL, found(report("E471, E442"), inProduct(Status.HALAL)).verdict)
+    }
+
+    @Test fun `memory and alcohol never turn halal`() {
+        val sweets = report("Sugar, E442")
+        assertEquals(Verdict.DOUBTFUL, found(sweets, inProduct(Status.HALAL), pages = 0).verdict)
+        assertEquals(Verdict.LIKELY_HARAM, found(sweets, inProduct(Status.HARAM), pages = 0).verdict)
+        val drink = report("Water, alcohol, E442")
+        assertEquals(listOf("E442"), drink.open.map { it.label })
+        assertTrue(found(drink, inProduct(Status.HALAL)).verdict in setOf(Verdict.LIKELY_HARAM, Verdict.HARAM))
+        assertTrue("nothing to ask about a haram product", report("Pork, E442").open.isEmpty())
     }
 }

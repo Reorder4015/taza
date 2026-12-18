@@ -25,7 +25,12 @@ import kz.halalcheck.data.Status
 class Tint(val content: Color, val container: Color, val line: Color = content)
 
 @Immutable
-class Palette(val halal: Tint, val mushbooh: Tint, val likelyHaram: Tint, val haram: Tint, val neutral: Tint, val gold: Color) {
+class Palette(
+    val halal: Tint, val mushbooh: Tint, val likelyHaram: Tint, val haram: Tint,
+    /** For what only AI calls halal. Blue, so that nobody takes it for the list's own green. */
+    val ai: Tint,
+    val neutral: Tint, val gold: Color,
+) {
     fun of(status: Status) = when (status) {
         Status.HALAL -> halal
         Status.MUSHBOOH -> mushbooh
@@ -39,6 +44,7 @@ private val LightPalette = Palette(
     mushbooh = Tint(Color(0xFF8A5A00), Color(0xFFFFF3D6), Color(0xFFEB9B09)),
     likelyHaram = Tint(Color(0xFFA7420A), Color(0xFFFFE8D9), Color(0xFFEA6A1C)),
     haram = Tint(Color(0xFFB93325), Color(0xFFFDEBE8), Color(0xFFDC4C3E)),
+    ai = Tint(Color(0xFF1D5C96), Color(0xFFE6F0FA), Color(0xFF3E8ACB)),
     neutral = Tint(Color(0xFF555555), Color(0xFFF2F2F1), Color(0xFF999999)),
     gold = Color(0xFFE0A012),
 )
@@ -48,6 +54,7 @@ private val DarkPalette = Palette(
     mushbooh = Tint(Color(0xFFF5C75A), Color(0xFF3D3116), Color(0xFFEBA929)),
     likelyHaram = Tint(Color(0xFFFFB27E), Color(0xFF45281A), Color(0xFFEE8341)),
     haram = Tint(Color(0xFFFF9D92), Color(0xFF47241F), Color(0xFFE5695C)),
+    ai = Tint(Color(0xFF93C5F2), Color(0xFF1D3245), Color(0xFF5A9BD4)),
     neutral = Tint(Color(0xFFC4C4C4), Color(0xFF333333), Color(0xFF8A8A8A)),
     gold = Color(0xFFEBB23C),
 )
