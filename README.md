@@ -6,7 +6,7 @@ An Android app that helps Muslims check food and medicine. It is free, has no ad
 
 - **Search** more than 230 E-numbers and common ingredients. Works without internet.
 - **Scan a barcode.** Product data comes from Open Food Facts.
-- **Take a photo.** AI reads the ingredients, or the front of the package, and the app judges them. If the ingredients can't be seen, AI looks the product up on the internet and shows the links.
+- **Take a photo.** AI reads the ingredients, or the front of the package, and the app judges them. If something stays unclear, "Search deeper with AI" looks it up on the internet.
 - **Four madhabs:** Hanafi, Shafi'i, Maliki, Hanbali.
 - **Four languages:** English, Russian, Kazakh, Turkish.
 - Home screen widgets, dark theme, tablets and foldables.
@@ -16,7 +16,7 @@ The photo check needs your own AI key from Google, Anthropic, OpenAI or xAI. The
 <p>
   <img src="store/screenshots/1-search.png" width="24%" alt="Search with examples">
   <img src="store/screenshots/2-e-number.png" width="24%" alt="Details of E471">
-  <img src="store/screenshots/3-found-online.png" width="24%" alt="Ingredients found on the internet, with links">
+  <img src="store/screenshots/3-found-online.png" width="24%" alt="Ingredients found on the internet">
   <img src="store/screenshots/4-ingredients.png" width="24%" alt="A product whose ingredients look halal">
 </p>
 

@@ -16,7 +16,7 @@ Taza - Halal Checker
 Check E-numbers, barcodes and food labels for your madhab, even offline.
 ```
 
-**Full description** (1257 of 4000)
+**Full description** (1261 of 4000)
 
 ```text
 Is it halal? Taza helps you check food and medicine in the shop.
@@ -28,7 +28,7 @@ SCAN A BARCODE
 Taza looks the product up in Open Food Facts and checks its ingredients.
 
 TAKE A PHOTO
-Photograph the ingredients, or just the front of the package. AI reads it, and Taza checks what it found. If the ingredients can't be seen, AI looks for the product on the internet and shows you the pages. The photo check needs your own AI key from Google, Anthropic, OpenAI or xAI. Search and barcodes work without it.
+Photograph the ingredients, or just the front of the package. AI reads it, and Taza checks what it found. If something stays unclear, press "Search deeper with AI" and AI looks it up on the internet. The photo check needs your own AI key from Google, Anthropic, OpenAI or xAI. Search and barcodes work without it.
 
 FOR YOUR MADHAB
 Hanafi, Shafi'i, Maliki or Hanbali. Where the schools differ, the answer follows yours.
@@ -65,7 +65,7 @@ Taza - Проверка на халяль
 Проверка E-добавок, штрихкодов и составов по вашему мазхабу.
 ```
 
-**Full description** (1314 of 4000)
+**Full description** (1337 of 4000)
 
 ```text
 Это халяль? Taza помогает проверить еду и лекарства прямо в магазине.
@@ -77,7 +77,7 @@ Taza - Проверка на халяль
 Taza находит продукт в базе Open Food Facts и проверяет его состав.
 
 ФОТО
-Сфотографируйте состав или просто лицевую сторону упаковки. ИИ прочитает её, а Taza проверит найденное. Если состава не видно, ИИ ищет продукт в интернете и показывает страницы. Для проверки фото нужен ваш собственный ключ ИИ от Google, Anthropic, OpenAI или xAI. Поиск и штрихкоды работают без него.
+Сфотографируйте состав или просто лицевую сторону упаковки. ИИ прочитает её, а Taza проверит найденное. Если что-то осталось неясным, нажмите «Искать глубже с ИИ», и ИИ поищет ответ в интернете. Для проверки фото нужен ваш собственный ключ ИИ от Google, Anthropic, OpenAI или xAI. Поиск и штрихкоды работают без него.
 
 ДЛЯ ВАШЕГО МАЗХАБА
 Ханафитский, шафиитский, маликитский или ханбалитский. Там, где мнения расходятся, ответ даётся по вашему мазхабу.
@@ -114,7 +114,7 @@ Taza - Халал тексеру
 E-қоспаларды, штрихкод пен құрамды мәзһабыңыз бойынша тексеру.
 ```
 
-**Full description** (1313 of 4000)
+**Full description** (1359 of 4000)
 
 ```text
 Бұл халал ма? Taza тағам мен дәріні дүкенде тұрып тексеруге көмектеседі.
@@ -126,7 +126,7 @@ E нөмірін немесе ингредиенттің атын жазыңыз
 Taza өнімді Open Food Facts базасынан тауып, құрамын тексереді.
 
 ФОТО
-Құрамын немесе қаптаманың алдыңғы бетін суретке түсіріңіз. ЖИ оны оқиды, ал Taza табылғанын тексереді. Құрамы көрінбесе, ЖИ өнімді интернеттен іздеп, беттерін көрсетеді. Фото тексеруге Google, Anthropic, OpenAI немесе xAI берген өз ЖИ кілтіңіз керек. Іздеу мен штрихкод онсыз да жұмыс істейді.
+Құрамын немесе қаптаманың алдыңғы бетін суретке түсіріңіз. ЖИ оны оқиды, ал Taza табылғанын тексереді. Бірдеңе анық болмаса, «ЖИ-мен тереңірек іздеу» түймесін басыңыз, сонда ЖИ жауапты интернеттен іздейді. Фото тексеруге Google, Anthropic, OpenAI немесе xAI берген өз ЖИ кілтіңіз керек. Іздеу мен штрихкод онсыз да жұмыс істейді.
 
 МӘЗҺАБЫҢЫЗ БОЙЫНША
 Ханафи, шафиғи, мәлики немесе ханбали. Пікірлер әртүрлі болса, жауап сіздің мәзһабыңызға сай беріледі.
@@ -163,7 +163,7 @@ Taza - Helal Kontrolü
 E kodlarını, barkodları ve etiketleri mezhebinize göre kontrol edin.
 ```
 
-**Full description** (1302 of 4000)
+**Full description** (1341 of 4000)
 
 ```text
 Helal mi? Taza, markette gıda ve ilaçları kontrol etmenize yardım eder.
@@ -175,7 +175,7 @@ BARKOD
 Taza ürünü Open Food Facts'te bulur ve içeriğini kontrol eder.
 
 FOTOĞRAF
-İçindekiler listesinin ya da sadece ambalajın ön yüzünün fotoğrafını çekin. Yapay zekâ okur, Taza bulunanları kontrol eder. İçindekiler görünmüyorsa yapay zekâ ürünü internette arar ve sayfaları gösterir. Fotoğraf kontrolü için Google, Anthropic, OpenAI veya xAI'dan alacağınız kendi yapay zekâ anahtarınız gerekir. Arama ve barkod onsuz da çalışır.
+İçindekiler listesinin ya da sadece ambalajın ön yüzünün fotoğrafını çekin. Yapay zekâ okur, Taza bulunanları kontrol eder. Belirsiz kalan bir şey varsa "Yapay zekâ ile derin ara" düğmesine basın, yapay zekâ cevabı internette arasın. Fotoğraf kontrolü için Google, Anthropic, OpenAI veya xAI'dan alacağınız kendi yapay zekâ anahtarınız gerekir. Arama ve barkod onsuz da çalışır.
 
 MEZHEBİNİZE GÖRE
 Hanefi, Şafii, Maliki veya Hanbeli. Görüşlerin ayrıldığı yerde cevap sizin mezhebinize göre verilir.

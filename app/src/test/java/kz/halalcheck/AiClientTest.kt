@@ -468,12 +468,26 @@ class AiClientTest {
         write(call(1, "this product"))
         assertTrue("sent back", "Use Google Search now" in read())
         write(call(2, "this product"))
-        assertTrue("not a second time", "saved" in read())
+        assertTrue("not a second time", "Saved" in read())
         write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}""")
     }) { client, _ ->
         val found = client.searchLive()
         assertTrue("list 2" in found.text)
         assertEquals(emptyList<WebPage>(), found.pages)
+    }
+
+    @Test fun `the live model names its pages when asked`() = live({ read, write, _ ->
+        read(); write("""{"setupComplete":{}}"""); read()
+        write(call(1, "this product")); read()
+        write("""{"serverContent":{"groundingMetadata":{"webSearchQueries":["a","b"]}}}""") // As seen from Google: searched, but no links.
+        write(call(2, "this product"))
+        assertTrue("on which websites" in read())
+        write("""{"serverContent":{"outputTranscription":{"text":"I found it on vidal.ru."}}}""")
+        write(grounding)
+    }) { client, _ ->
+        val found = client.searchLive()
+        assertTrue("list 2" in found.text)
+        assertEquals(listOf("vidal.ru"), found.pages.map { it.title })
     }
 
     @Test fun `pages that come after the findings were sent back don't vouch for them`() = live({ read, write, _ ->

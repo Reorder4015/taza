@@ -11,7 +11,7 @@ Some features need the internet. This is what leaves your phone, when, and where
 | A barcode | You scan one, or a photo you check shows one | Open Food Facts |
 | A product's name and brand | You check a photo or ask AI about a product | Open Food Facts |
 | Your photo, made smaller and without its location data | You use the photo check | The AI provider you chose |
-| A product's name, barcode, the words on the package, its ingredients, your madhab and the app's language | You use the photo check or "Ask AI", or a scanned barcode needs a closer look | The AI provider you chose. It may search the web for the product |
+| A product's name, barcode, the words on the package, its ingredients, your madhab and the app's language | You use the photo check, "Ask AI" or "Search deeper with AI" | The AI provider you chose. For a deeper search it looks the product up on the web |
 | Your AI key | With each request to the AI provider, to prove that it is you | Only the provider that issued the key |
 
 Like every internet request, these also show your IP address to the service that receives them.

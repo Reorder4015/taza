@@ -261,8 +261,10 @@ ${rules(madhab)}
     fun notesRequest(request: String, notes: String) = "The product:\n$request\n\nThe notes:\n" + notes.trim().take(12_000)
 
     /** The live model talks. A function it can call is the only way to get a list out of it letter by letter. */
-    const val LIVE_RULES = "You work silently. Never say the answer aloud. First use Google Search. Always search, even if you think you know the product. Then call the function save_findings with everything described above as its arguments. After that say only: done."
-    const val LIVE_SEARCH_FIRST = "Not saved: you haven't searched yet, and an answer from memory is no use here. Use Google Search now, then call save_findings again with what the pages say."
+    /** Google only names its pages along with something the model says, so it has to say a little. */
+    const val LIVE_RULES = "First use Google Search. Always search, even if you think you know the product. Then say in one short sentence on which websites you found it. Then call the function save_findings with everything described above as its arguments. Never read the list aloud."
+    const val LIVE_SEARCH_FIRST = "Not saved: you haven't searched yet, and an answer from memory is no use here. Use Google Search now, say in one short sentence on which websites you found it, then call save_findings again with what the pages say."
+    const val LIVE_NAME_PAGES = "Saved. Now say in one short sentence what you found and on which websites."
     const val LIVE_REMINDER = "Search now if you haven't, then call save_findings with what you found."
 
     /** Argument name to description. What comes back is turned into the lines the other models write. */

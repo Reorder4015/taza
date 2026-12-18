@@ -327,7 +327,7 @@ class AiClient(
                 message["toolCall"]?.jsonObject?.get("functionCalls")?.jsonArray?.firstOrNull()?.jsonObject?.let { call ->
                     call["args"]?.jsonObject?.let { findings = AiPrompt.liveNotes(question, it) }
                     waitingForMore = false
-                    if (web.best().isEmpty() && !sentBack) { held = call; heldSince = System.nanoTime() } else socket.send(liveReply(call, "saved").toString())
+                    if (web.best().isEmpty() && !sentBack) { held = call; heldSince = System.nanoTime() } else socket.send(liveReply(call, if (web.best().isEmpty()) AiPrompt.LIVE_NAME_PAGES else "Saved.").toString())
                 }
                 if (findings != null && !waitingForMore && web.best().isNotEmpty()) break
                 val content = message["serverContent"]?.jsonObject ?: continue
@@ -483,7 +483,7 @@ class AiClient(
             val kinds = (message.keys - "serverContent" - "usageMetadata") + content?.keys.orEmpty().filter { it != "modelTurn" && it != "outputTranscription" }
             if (kinds.isEmpty()) return null
             return kinds.joinToString(" ") +
-                (if (ground == null) "" else " (${(ground["webSearchQueries"] as? JsonArray)?.size ?: 0} searches, ${(ground["groundingChunks"] as? JsonArray)?.size ?: 0} links)") +
+                (if (ground == null) "" else " (${(ground["webSearchQueries"] as? JsonArray)?.size ?: 0} searches, ${(ground["groundingChunks"] as? JsonArray)?.size ?: 0} links, ${ground.keys.joinToString(" ")})") +
                 (if (args == null) "" else " (found: ${args.text("found").orEmpty().take(20)}, ${args.values.sumOf { it.toString().length }} letters)")
         }
 
