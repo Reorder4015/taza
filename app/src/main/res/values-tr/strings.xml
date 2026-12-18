@@ -231,7 +231,7 @@
     <string name="source_code">Kaynak kodu</string>
     <string name="privacy_policy">Gizlilik politikası</string>
     <string name="report_wrong">Yanlış cevabı bildir</string>
-    <string name="app_subtitle">Helal kontrolü</string>
+    <string name="app_subtitle">Gıda ve ilaçlar için helal kontrolü</string>
     <string name="web_similar_fine">Benzer bir ürün helal görünüyor</string>
     <string name="status_ai_halal">Yapay zekâya göre helal</string>
     <string name="status_ai_halal_text">Yapay zekâ bunu internette araştırdı. Uygulamanın listesinden değil</string>

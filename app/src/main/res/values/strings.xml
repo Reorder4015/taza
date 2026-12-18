@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Taza</string>
+    <string name="app_name" translatable="false">Taza Halal Checker</string>
     <string name="intro_search_title">Search any E-number</string>
     <string name="intro_search_text">Type E120 and see instantly if it\'s halal for your madhab.</string>
     <string name="intro_barcode_title">Scan a barcode</string>
@@ -232,7 +232,7 @@
     <string name="source_code">Source code</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="report_wrong">Report a wrong answer</string>
-    <string name="app_subtitle">Halal checker</string>
+    <string name="app_subtitle">For food and medicine</string>
     <string name="web_similar_fine">A similar product looks halal</string>
     <string name="status_ai_halal">Halal, according to AI</string>
     <string name="status_ai_halal_text">AI checked this on the internet. It\'s not from the app\'s list</string>

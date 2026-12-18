@@ -1,4 +1,4 @@
-# Privacy policy of Taza - Halal Checker
+# Privacy policy of Taza Halal Checker
 
 Last changed: 18 December 2026
 

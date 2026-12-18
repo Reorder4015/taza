@@ -231,7 +231,7 @@
     <string name="source_code">Исходный код</string>
     <string name="privacy_policy">Политика конфиденциальности</string>
     <string name="report_wrong">Сообщить об ошибке в ответе</string>
-    <string name="app_subtitle">Проверка на халяль</string>
+    <string name="app_subtitle">Проверка еды и лекарств на халяль</string>
     <string name="web_similar_fine">Похожий продукт выглядит халяльным</string>
     <string name="status_ai_halal">Халяль, по мнению ИИ</string>
     <string name="status_ai_halal_text">ИИ проверил это в интернете. Это не из списка приложения</string>

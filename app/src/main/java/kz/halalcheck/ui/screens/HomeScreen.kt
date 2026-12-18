@@ -130,14 +130,16 @@ fun HomeScreen(vm: AppViewModel) {
                 if (vm.aiProvider != null) IconButton({ scan(ScanMode.PHOTO) }) { Icon(Icons.Camera, stringResource(R.string.scan_photo), tint = MaterialTheme.colorScheme.primary) }
                 settings()
             } else Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.app_name), Modifier.padding(start = Edge, end = Edge, top = 14.dp, bottom = 8.dp).semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall, maxLines = 1,
-                )
-                Text(
-                    stringResource(vm.madhab.label), Modifier.weight(1f).padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
-                )
+                Column(Modifier.weight(1f).padding(start = Edge, end = 8.dp, top = 8.dp, bottom = 6.dp)) {
+                    Text(
+                        stringResource(R.string.app_name), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        stringResource(vm.madhab.label),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 settings()
             }
             if (!low) search(Modifier.padding(horizontal = Edge))

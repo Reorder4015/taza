@@ -86,7 +86,7 @@ fun SettingsScreen(vm: AppViewModel) {
             val links = LocalUriHandler.current
             SettingRow(Icons.Cup, stringResource(R.string.support_title), stringResource(R.string.support_text)) { links.openSafely(Links.SUPPORT) }
         }
-        SettingRow(Icons.Info, stringResource(R.string.about), stringResource(R.string.app_subtitle)) { vm.open(Screen.About) }
+        SettingRow(Icons.Info, stringResource(R.string.about), stringResource(R.string.app_name)) { vm.open(Screen.About) }
     }
     picker?.let { open ->
         ModalBottomSheet({ picker = null }, sheetState = expandedSheetState(), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {

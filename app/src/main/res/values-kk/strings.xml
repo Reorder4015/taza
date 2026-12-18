@@ -231,7 +231,7 @@
     <string name="source_code">Бастапқы код</string>
     <string name="privacy_policy">Құпиялық саясаты</string>
     <string name="report_wrong">Қате жауап туралы хабарлау</string>
-    <string name="app_subtitle">Халал тексеру</string>
+    <string name="app_subtitle">Тағам мен дәріні халалға тексеру</string>
     <string name="web_similar_fine">Ұқсас өнім халал сияқты</string>
     <string name="status_ai_halal">ЖИ бойынша халал</string>
     <string name="status_ai_halal_text">ЖИ мұны интернеттен тексерді. Бұл қолданбаның тізімінен емес</string>

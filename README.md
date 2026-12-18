@@ -1,6 +1,6 @@
-# Taza - Halal Checker
+# Taza Halal Checker
 
-![Taza, halal checker](store/feature-graphic.png)
+![Taza Halal Checker](store/feature-graphic.png)
 
 An Android app that helps Muslims check food and medicine. It is free, has no ads, no accounts and no analytics.
 
@@ -19,6 +19,41 @@ The photo check needs your own AI key from Google, Anthropic, OpenAI or xAI. The
   <img src="store/screenshots/3-found-online.png" width="24%" alt="Ingredients found on the internet">
   <img src="store/screenshots/4-ingredients.png" width="24%" alt="A product whose ingredients look halal">
 </p>
+
+## Install it
+
+**[Download the app (APK, 8 MB)](https://github.com/Reorder4015/taza/releases/latest/download/Taza-Halal-Checker.apk)** for phones and tablets with Android 8 or newer. It does not run on iPhones.
+
+1. Open this page on your phone and tap the download link above. If the browser warns that this type of file can harm your device, choose to download it anyway. It says that about every app that isn't from a store.
+2. Open the downloaded file `Taza-Halal-Checker.apk`.
+3. The first time, Android asks whether your browser may install apps. Tap **Settings**, turn on **Allow from this source** and go back.
+4. Tap **Install**. If Google Play Protect offers to scan the app, let it.
+5. Open the app, choose your language and your madhab.
+
+Search and barcodes work right away. For the photo check, open **Settings**, then **AI photo check**, and follow the steps there to get a key. A Google Gemini key is free and needs no bank card.
+
+**Updating:** download the new version the same way and install it over the old one. Your settings and your key stay. The app doesn't update itself.
+
+Only download it from this page. [All versions](https://github.com/Reorder4015/taza/releases) are listed with their changes.
+
+<details>
+<summary><b>Установка на русском</b></summary>
+
+**[Скачать приложение (APK, 8 МБ)](https://github.com/Reorder4015/taza/releases/latest/download/Taza-Halal-Checker.apk)** для телефонов и планшетов с Android 8 или новее. На iPhone не работает.
+
+1. Откройте эту страницу на телефоне и нажмите на ссылку выше. Если браузер предупредит, что файл может навредить устройству, всё равно скачайте его. Так он пишет про любое приложение не из магазина.
+2. Откройте скачанный файл `Taza-Halal-Checker.apk`.
+3. В первый раз Android спросит, можно ли браузеру устанавливать приложения. Нажмите **Настройки**, включите разрешение для этого источника и вернитесь назад.
+4. Нажмите **Установить**. Если Google Play Защита предложит проверить приложение, согласитесь.
+5. Откройте приложение, выберите язык и мазхаб.
+
+Поиск и штрихкоды работают сразу. Для проверки фото откройте **Настройки**, затем **ИИ-проверка фото** и получите ключ по шагам на экране. Ключ Google Gemini бесплатный, банковская карта не нужна.
+
+**Обновление:** скачайте новую версию так же и установите поверх старой. Настройки и ключ сохранятся. Само приложение не обновляется.
+
+Скачивайте приложение только с этой страницы.
+
+</details>
 
 ## Please read this first
 

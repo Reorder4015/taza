@@ -4,10 +4,10 @@ Ready to paste into Play Console. English is the default language, the others go
 
 ## English (en-US)
 
-**App name** (20 of 30)
+**App name** (18 of 30)
 
 ```text
-Taza - Halal Checker
+Taza Halal Checker
 ```
 
 **Short description** (72 of 80)
