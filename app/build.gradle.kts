@@ -20,8 +20,8 @@ android {
         applicationId = "kz.halalcheck"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.7.0"
+        versionCode = 11
+        versionName = "1.7.1"
         // Real phones are ARM. Leaving out x86 saves several MB of ML Kit and CameraX native code.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         androidResources { localeFilters += listOf("en", "ru", "kk", "tr") }

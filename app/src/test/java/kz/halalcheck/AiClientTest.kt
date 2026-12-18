@@ -1,7 +1,13 @@
 package kz.halalcheck
 
 import com.sun.net.httpserver.HttpServer
+import java.io.DataInputStream
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.security.MessageDigest
+import java.util.Base64
+import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -12,7 +18,9 @@ import kz.halalcheck.ai.AiClient
 import kz.halalcheck.ai.AiError
 import kz.halalcheck.ai.AiException
 import kz.halalcheck.ai.AiPrompt
+import kz.halalcheck.ai.Findings
 import kz.halalcheck.ai.Provider
+import kz.halalcheck.ai.WebSearch
 import kz.halalcheck.data.AiAdditive
 import kz.halalcheck.data.AiRuling
 import kz.halalcheck.data.Concern
@@ -22,6 +30,7 @@ import kz.halalcheck.data.Match
 import kz.halalcheck.data.Seen
 import kz.halalcheck.data.Status
 import kz.halalcheck.data.Vegetarian
+import kz.halalcheck.data.WebPage
 import kz.halalcheck.net.OpenFoodFacts
 import okhttp3.OkHttpClient
 import org.junit.After
@@ -254,7 +263,9 @@ class AiClientTest {
         assertEquals("403 PERMISSION_DENIED: Your project has been denied access.", AiClient.detailOf(403, """{"error":{"message":"Your project has been denied access.","status":"PERMISSION_DENIED"}}""", "k-1"))
     }
 
-    private val webText = JsonPrimitive("""Here is what I found. {"match":"SIMILAR","product_name":"Ibufen D","brand":"Polpharma","medicine":true,
+    private val notes = "Found: a similar product\\nProduct: Polpharma Ibufen D\\nIngredients: ibuprofen, glycerol, gelatin"
+    private val webText = "\"$notes\""
+    private val webJudged = JsonPrimitive("""Here is what I found. {"match":"SIMILAR","product_name":"Ibufen D","brand":"Polpharma","medicine":true,
         "ingredients_text":"ibuprofen, glycerol, gelatin ([shop.kz](https://shop.kz/a))[1]","additives":[],"flagged":[],"verdict":"MUSHBOOH","explanation":"Contains gelatin."}""").toString()
     private val webReplies = mapOf(
         Provider.GEMINI to stream(
@@ -274,31 +285,117 @@ class AiClientTest {
             """{"type":"response.completed","response":{"output":[{"type":"message","content":[{"type":"output_text","annotations":[{"type":"url_citation","url":"https://www.vidal.ru/ibufen","title":"1"}]}]}]}}""",
         ),
     )
-    private fun find(provider: Provider, search: Boolean = true) = runBlocking {
-        client.findProduct(provider, provider.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, AiPrompt.webRequest("Ibufen", medicine = true), search)
+    private val question = AiPrompt.webRequest("Ibufen", medicine = true)
+    private fun research(provider: Provider, search: WebSearch? = WebSearch.MODEL) = runBlocking { client.research(provider, provider.recommendedModel, "secret-key", question, search) }
+
+    @Test fun `asks the web a plain question and reports the sources`() = webReplies.forEach { (provider, body) ->
+        status = 200; reply = body
+        val found = research(provider)
+        assertTrue(provider.name, "Ingredients: ibuprofen, glycerol, gelatin" in found.text)
+        assertEquals(provider.name, listOf("vidal.ru"), found.pages.map { it.title })
+        assertTrue(provider.name, (if (provider == Provider.GEMINI) "googleSearch" else "web_search") in lastBody)
+        assertTrue("no format that could get in the way of searching", "JSON" !in lastBody && formatField.getValue(provider) !in lastBody && "responseMimeType" !in lastBody)
+        assertEquals(if (provider == Provider.GEMINI) "<div>chips</div>" else null, found.suggestions)
     }
 
-    @Test fun `finds a product on the web and reports its sources`() = webReplies.forEach { (provider, body) ->
-        status = 200; reply = body
-        val found = find(provider)
-        assertEquals(provider.name, Match.SIMILAR, found.match)
-        assertEquals(provider.name, listOf("vidal.ru"), found.pages.map { it.title })
-        assertEquals("links the model wrote itself are dropped", "ibuprofen, glycerol, gelatin", found.answer.ingredientsText)
-        assertTrue(provider.name, (if (provider == Provider.GEMINI) "googleSearch" else "web_search") in lastBody)
-        assertTrue("the format is in words", "JSON Schema" in lastBody && formatField.getValue(provider) !in lastBody && "responseMimeType" !in lastBody)
-        assertEquals(if (provider == Provider.GEMINI) "<div>chips</div>" else null, found.suggestions)
+    @Test fun `the findings are judged in a second step`() {
+        status = 200; reply = stream("""{"candidates":[{"content":{"parts":[{"text":$webJudged}]}}]}""")
+        val findings = Findings("Ingredients: ibuprofen, glycerol, gelatin", listOf(WebPage("vidal.ru", "https://vidal.ru")), "chips")
+        val web = runBlocking { client.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, findings) }
+        assertEquals(Match.SIMILAR, web.match)
+        assertEquals(findings.pages, web.pages)
+        assertEquals("links the model wrote itself are dropped", "ibuprofen, glycerol, gelatin", web.answer.ingredientsText)
+        assertTrue("the notes go along", "The notes:\\nIngredients: ibuprofen" in lastBody && "Product: Ibufen" in lastBody)
+        assertTrue("no second search", "googleSearch" !in lastBody && "responseSchema" in lastBody)
     }
 
     @Test fun `a key without web search is told apart and memory needs no tool`() {
         status = 429; reply = """{"error":{"code":429,"message":"You exceeded your current quota for search grounding.","status":"RESOURCE_EXHAUSTED"}}"""
-        val error = try { find(Provider.GEMINI); null } catch (e: AiException) { e.error }
+        val error = try { research(Provider.GEMINI); null } catch (e: AiException) { e.error }
         assertEquals(AiError.LIMIT, error)
         assertEquals("asked once", 1, bodies.size)
         status = 200; reply = stream("""{"candidates":[{"content":{"parts":[{"text":$webText}]}}]}""")
-        val remembered = find(Provider.GEMINI, search = false)
+        val remembered = research(Provider.GEMINI, search = null)
         assertEquals(emptyList<Any>(), remembered.pages)
         assertFalse("googleSearch" in lastBody)
-        assertTrue("responseSchema" in lastBody)
+        assertTrue("You can't search the web now" in lastBody)
+        research(Provider.GEMINI, WebSearch.OLDER)
+        assertTrue(lastPath, "gemini-2.5-flash-lite" in lastPath && "googleSearch" in lastBody)
+    }
+
+    /** A bare-bones WebSocket server: one connection, [talk] gets a way to read and one to write. Messages go out in binary frames, as Google sends them. */
+    private fun live(talk: (read: () -> String, write: (String) -> Unit, close: (Int, String) -> Unit) -> Unit, use: (AiClient, () -> String) -> Unit) {
+        var head = ""
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { listening ->
+            val serving = thread {
+                listening.accept().use { socket ->
+                    val input = DataInputStream(socket.getInputStream())
+                    val output = socket.getOutputStream()
+                    while (!head.endsWith("\r\n\r\n")) head += input.readByte().toInt().toChar()
+                    val key = Regex("Sec-WebSocket-Key: (.*)\r").find(head)!!.groupValues[1]
+                    val accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").encodeToByteArray()))
+                    output.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n".encodeToByteArray())
+                    fun frame(kind: Int, bytes: ByteArray) {
+                        output.write(0x80 or kind)
+                        if (bytes.size < 126) output.write(bytes.size) else { output.write(126); output.write(bytes.size shr 8); output.write(bytes.size and 255) }
+                        output.write(bytes); output.flush()
+                    }
+                    fun read(): String {
+                        input.readByte()
+                        val short = input.readByte().toInt() and 127
+                        val size = if (short == 126) input.readUnsignedShort() else short
+                        val mask = ByteArray(4).also(input::readFully)
+                        return ByteArray(size).also(input::readFully).mapIndexed { i, byte -> (byte.toInt() xor mask[i % 4].toInt()).toByte() }.toByteArray().decodeToString()
+                    }
+                    talk(::read, { frame(2, it.encodeToByteArray()) }, { code, reason -> frame(8, byteArrayOf((code shr 8).toByte(), code.toByte()) + reason.encodeToByteArray()) })
+                    runCatching { while (input.read() >= 0) Unit } // Until the client hangs up.
+                }
+            }
+            use(AiClient(OkHttpClient()) { "http://127.0.0.1:${listening.localPort}/v1beta" }) { head }
+            serving.join(5_000)
+        }
+    }
+    private fun AiClient.searchLive() = runBlocking { research(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", question, WebSearch.LIVE) }
+    private val grounding = """{"serverContent":{"groundingMetadata":{"groundingChunks":[{"web":{"uri":"https://vertexaisearch.cloud.google.com/r/1","title":"vidal.ru"}}]}}}"""
+
+    @Test fun `the live model hands over the list and its links`() {
+        val heard = mutableListOf<String>()
+        live({ read, write, _ ->
+            heard += read()
+            write("""{"setupComplete":{}}""")
+            heard += read()
+            write("""{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm","data":"AAAA"}}]},"outputTranscription":{"text":"One moment"}}}""")
+            write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IN_PROGRESS"}}""")
+            write("""{"toolCall":{"functionCalls":[{"id":"7","name":"save_findings","args":{"found":"this product","product":"Ibufen","ingredients":"ibuprofen, E1520"}}]}}""")
+            heard += read()
+            write(grounding)
+        }) { client, head ->
+            val found = client.searchLive()
+            assertEquals("Found: this product\nProduct: Ibufen\nIngredients: ibuprofen, E1520\nNotes: ", found.text)
+            assertEquals(listOf("vidal.ru"), found.pages.map { it.title })
+            assertTrue("the key is in a header, not in the address", "x-goog-api-key: secret-key" in head() && "secret-key" !in head().lines().first())
+        }
+        assertTrue(heard[0], "models/gemini-live-1" in heard[0] && "googleSearch" in heard[0] && "save_findings" in heard[0] && "secret-key" !in heard[0])
+        assertTrue(heard[1], "realtimeInput" in heard[1] && "Product: Ibufen" in heard[1])
+        assertTrue(heard[2], "toolResponse" in heard[2] && "\"id\":\"7\"" in heard[2])
+    }
+
+    @Test fun `a spoken answer of the live model is better than none`() = live({ read, write, _ ->
+        read(); write("""{"setupComplete":{}}"""); read()
+        write("""{"serverContent":{"turnComplete":true}}""")
+        assertTrue("it is reminded once", "save_findings" in read())
+        write("""{"serverContent":{"outputTranscription":{"text":"Ingredients: sugar, "}}}"""); write(grounding)
+        write("""{"serverContent":{"outputTranscription":{"text":"gelatin"},"turnComplete":true,"interactionStatus":"IDLE"}}""")
+    }) { client, _ ->
+        val found = client.searchLive()
+        assertEquals("Ingredients: sugar, gelatin", found.text)
+        assertEquals(1, found.pages.size)
+    }
+
+    @Test fun `the live model's refusal is told`() = live({ read, _, close -> read(); close(1011, "You exceeded your current quota, secret-key") }) { client, _ ->
+        val error = try { client.searchLive(); null } catch (e: AiException) { e }
+        assertEquals(AiError.LIMIT, error?.error)
+        assertEquals("1011: You exceeded your current quota, ...", error?.detail)
     }
 
     @Test fun `lists the models of a key`() {
@@ -310,12 +407,13 @@ class AiClientTest {
     }
 
     @Test fun `no prompt has stray indents`() {
-        val texts = listOf(AiPrompt.system(Madhab.HANAFI, Language.EN), AiPrompt.webSystem(Madhab.HANAFI, Language.EN, true), AiPrompt.webSystem(Madhab.HANAFI, Language.EN, false))
+        val texts = listOf(AiPrompt.system(Madhab.HANAFI, Language.EN), AiPrompt.webSystem(Madhab.HANAFI, Language.EN))
         for (text in texts) {
             assertTrue(text.startsWith("You check products"))
             assertTrue(text, text.lines().none { it.startsWith("    ") })
             assertTrue("Hanafi school: from the sea" in text && "MUSHBOOH: could be halal" in text)
         }
+        for (search in listOf(true, false)) assertTrue(AiPrompt.researchSystem(search).lines().none { it.startsWith("    ") })
     }
 
     @Test fun `small gaps in a free-form reply are filled with care`() {

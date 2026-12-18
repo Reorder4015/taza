@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -32,16 +34,24 @@ import kz.halalcheck.data.AiRuling
 import kz.halalcheck.data.Language
 import kz.halalcheck.data.Madhab
 import kz.halalcheck.data.WebAnswer
+import kz.halalcheck.data.WebPage
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import okio.BufferedSource
+import okio.ByteString
 
 enum class AiError { NO_KEY, INVALID_KEY, NO_INTERNET, LIMIT, MODEL_MISSING, REFUSED, BAD_REPLY, REJECTED, SERVER }
 
 /** [detail] is the provider's own explanation, with the key taken out, for the cases where ours would only be a guess. */
 class AiException(val error: AiError, val detail: String? = null) : Exception(error.name)
+
+/** What a look-up brought: the model's plain words, and the web pages behind them. No pages means it came from memory. */
+class Findings(val text: String, val pages: List<WebPage>, val suggestions: String?)
 
 /** Calls the chosen provider over plain HTTPS. The key goes into a request header and nowhere else. */
 class AiClient(
@@ -95,22 +105,22 @@ class AiClient(
     /**
      * Asks once, and again where that can help: an overloaded service gets a little time, and a service that turns the
      * request down is asked without the enforced reply format, because how complex a format may be is nowhere written down
-     * and can change. Then the format is described in the instructions, and the parser checks what comes back.
+     * and can change. Then the format is described in the instructions, and the parser checks what comes back. Without a
+     * [schema] the reply is plain text.
      */
     private suspend fun complete(
-        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject, request: String, jpeg: String?, web: WebPages? = null, onText: (String) -> Unit,
+        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages? = null, onText: (String) -> Unit,
     ): String {
         // 0 is the full request, 1 has the format in words only, 2 also leaves the amount of thinking to the model.
-        // Not every model takes an enforced format together with web search, so there it is always words.
-        var level = maxOf(plainer[model.id] ?: 0, if (web == null) 0 else 1)
+        var level = maxOf(plainer[model.id] ?: 0, if (schema != null) 0 else 1)
         var rejected = false
         var waits = 0
         while (true) {
             var answering = false
             try {
-                val instructions = if (level == 0) system else system + "\n\n" + AiPrompt.formatInWords(schema)
+                val instructions = if (schema == null || level == 0) system else system + "\n\n" + AiPrompt.formatInWords(schema)
                 val asked = if (level == 2) model.copy(effort = null) else model
-                val text = askOnce(provider, asked, key, instructions, schema.takeIf { level == 0 }, request, jpeg, web) { answering = true; onText(it) }
+                val text = askOnce(provider, asked, key, instructions, schema.takeIf { level == 0 }, request, jpeg, web, json = schema != null) { answering = true; onText(it) }
                 if (rejected) plainer[model.id] = level
                 return text
             } catch (e: AiException) {
@@ -129,10 +139,10 @@ class AiClient(
     }
 
     private suspend fun askOnce(
-        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages?, onText: (String) -> Unit,
+        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages?, json: Boolean, onText: (String) -> Unit,
     ): String {
         val (path, plain) = when (provider) {
-            Provider.GEMINI -> "/models/${model.id}:streamGenerateContent?alt=sse" to geminiBody(model, system, request, jpeg, schema, json = web == null) // Only some models take JSON mode together with search.
+            Provider.GEMINI -> "/models/${model.id}:streamGenerateContent?alt=sse" to geminiBody(model, system, request, jpeg, schema, json)
             Provider.CLAUDE -> "/messages" to claudeBody(model, system, request, jpeg, schema)
             Provider.OPENAI, Provider.GROK -> "/responses" to responsesBody(model, system, request, jpeg, schema)
         }
@@ -151,17 +161,90 @@ class AiClient(
     }
 
     /**
-     * Looks for a product whose ingredients the shopper can't show. With [search] the provider's own web search runs,
-     * which needs a key with billing. Without it the model answers from memory, and [WebAnswer.pages] stays empty.
+     * The first step for a product whose ingredients the shopper can't show: what the web says about them, or with no
+     * [search] what the model remembers. The answer is plain text. See [judgeFindings] for the second step.
      */
-    suspend fun findProduct(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, search: Boolean): WebAnswer {
-        val pages = if (search) WebPages() else null
-        val text = complete(provider, model, key, AiPrompt.webSystem(madhab, language, search), AiPrompt.webSchema, request, null, pages) { }
+    suspend fun research(provider: Provider, model: AiModel, key: String, request: String, search: WebSearch?): Findings {
+        val pages = WebPages()
+        val system = AiPrompt.researchSystem(search != null)
+        val text = when (search) {
+            null -> complete(provider, model, key, system, null, request, null) { }
+            WebSearch.MODEL -> complete(provider, model, key, system, null, request, null, pages) { }
+            WebSearch.OLDER -> complete(provider, Provider.OLDER_SEARCH, key, system, null, request, null, pages) { }
+            WebSearch.LIVE -> searchLive(key, system + "\n\n" + AiPrompt.LIVE_RULES, request, pages)
+        }
+        if (text.isBlank()) throw AiException(AiError.BAD_REPLY)
+        return Findings(text, pages.best(), pages.suggestions)
+    }
+
+    /** The second step: what the [findings] mean for the shopper. */
+    suspend fun judgeFindings(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, findings: Findings): WebAnswer {
+        val text = complete(provider, model, key, AiPrompt.webSystem(madhab, language), AiPrompt.webSchema, AiPrompt.notesRequest(request, findings.text), null) { }
         return try {
-            AiPrompt.parseWeb(text).copy(pages = pages?.best().orEmpty(), suggestions = pages?.suggestions)
+            AiPrompt.parseWeb(text).copy(pages = findings.pages, suggestions = findings.suggestions)
         } catch (_: Exception) {
             throw AiException(AiError.BAD_REPLY)
         }
+    }
+
+    /**
+     * Asks Google's live model, which may search the web with any key. It only speaks over a WebSocket and only answers
+     * aloud, so it hands the list over as the arguments of a function call, and its voice is ignored.
+     */
+    private suspend fun searchLive(key: String, system: String, request: String, web: WebPages): String {
+        val messages = Channel<JsonObject>(Channel.UNLIMITED)
+        val handshake = try {
+            Request.Builder().url(baseUrl(Provider.GEMINI).removeSuffix("/v1beta") + LIVE_PATH).header("x-goog-api-key", key).build()
+        } catch (_: IllegalArgumentException) {
+            throw AiException(AiError.INVALID_KEY)
+        }
+        val socket = http.newWebSocket(handshake, object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                runCatching { Json.parseToJsonElement(text).jsonObject }.onSuccess(messages::trySend)
+            }
+            override fun onMessage(webSocket: WebSocket, bytes: ByteString) = onMessage(webSocket, bytes.utf8())
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                webSocket.close(1000, null)
+                messages.close(if (code == 1000) null else AiException(closedFor(code, reason), "$code: $reason".replace(key, "...").take(260)))
+            }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                // Not "no internet": another way may still work, and if there is none, that one will say so.
+                messages.close(if (response == null) AiException(AiError.SERVER, "Connection lost") else AiException(errorFor(response.code, ""), response.code.toString()))
+            }
+        })
+        val spoken = StringBuilder()
+        var findings: String? = null
+        var reminded = false
+        fun say(text: String) = socket.send(buildJsonObject { putJsonObject("realtimeInput") { put("text", text) } }.toString())
+        try {
+            socket.send(liveSetup(system).toString())
+            val deadline = System.nanoTime() + LIVE_LIMIT * 1_000_000
+            while (true) {
+                // With the list in hand only the links can still be missing. They are worth a moment, not more.
+                val left = if (findings == null) (deadline - System.nanoTime()) / 1_000_000 else LINKS_LIMIT
+                val next = withTimeoutOrNull(left) { messages.receiveCatching() } ?: break
+                val message = next.getOrNull() ?: if (findings != null) break else throw next.exceptionOrNull() ?: AiException(AiError.BAD_REPLY)
+                web.collect(message)
+                if ("setupComplete" in message) say(request)
+                message["toolCall"]?.jsonObject?.get("functionCalls")?.jsonArray?.firstOrNull()?.jsonObject?.let { call ->
+                    call["args"]?.jsonObject?.let { findings = AiPrompt.liveNotes(it) }
+                    socket.send(liveReply(call).toString())
+                }
+                if (findings != null && web.best().isNotEmpty()) break
+                val content = message["serverContent"]?.jsonObject ?: continue
+                content["outputTranscription"]?.jsonObject?.text("text")?.let(spoken::append)
+                val finished = content["turnComplete"]?.jsonPrimitive?.booleanOrNull == true && content.text("interactionStatus") != "IN_PROGRESS"
+                if (!finished) continue
+                if (findings != null || reminded) break
+                // It may have said "one moment" and stopped there.
+                reminded = true
+                say(AiPrompt.LIVE_REMINDER)
+            }
+        } finally {
+            // Closes politely, and at once if the screen was left.
+            if (!socket.close(1000, null)) socket.cancel()
+        }
+        return findings ?: spoken.toString().ifBlank { throw AiException(AiError.SERVER, "No answer from ${Provider.LIVE_SEARCH}") }
     }
 
     /** Opens the connection early, so the photo doesn't have to wait for it. Sends neither the key nor any data. */
@@ -260,6 +343,43 @@ class AiClient(
             val name = (fields?.get("status") ?: fields?.get("type"))?.let { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
             val text = "$code $name".trim() + if (message.isBlank()) "" else ": " + message.replace(Regex("\\s+"), " ").trim()
             return text.replace(key, "...").take(260)
+        }
+
+        /** WebSocket close codes are coarse, so the reason has to tell. Google puts the name of its error there. */
+        internal fun closedFor(code: Int, reason: String): AiError {
+            val text = reason.lowercase()
+            return when {
+                "quota" in text || "exhausted" in text || "billing" in text || "credit" in text -> AiError.LIMIT
+                "api key" in text || "api_key" in text || "unregistered callers" in text -> AiError.INVALID_KEY
+                "not found" in text || "not supported" in text || "permission" in text -> AiError.MODEL_MISSING
+                code == 1007 || code == 1008 -> AiError.REJECTED
+                else -> AiError.SERVER
+            }
+        }
+
+        internal fun liveSetup(system: String) = buildJsonObject {
+            putJsonObject("setup") {
+                put("model", "models/" + Provider.LIVE_SEARCH)
+                putJsonObject("generationConfig") { putJsonArray("responseModalities") { add("AUDIO") } }
+                putJsonObject("outputAudioTranscription") { }
+                putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", system) } } }
+                putJsonArray("tools") {
+                    addJsonObject { putJsonObject("googleSearch") { } }
+                    addJsonObject { putJsonArray("functionDeclarations") { add(AiPrompt.liveFunction) } }
+                }
+            }
+        }
+
+        private fun liveReply(call: JsonObject) = buildJsonObject {
+            putJsonObject("toolResponse") {
+                putJsonArray("functionResponses") {
+                    addJsonObject {
+                        call["id"]?.let { put("id", it) }
+                        call["name"]?.let { put("name", it) }
+                        putJsonObject("response") { put("result", "saved") }
+                    }
+                }
+            }
         }
 
         /** Each provider's built-in web search. */
@@ -381,6 +501,11 @@ class AiClient(
         }
 
         private fun Map<String, JsonElement>.text(key: String) = get(key)?.jsonPrimitive?.contentOrNull
+
+        private const val LIVE_PATH = "/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
+        /** In milliseconds. */
+        private const val LIVE_LIMIT = 45_000L
+        private const val LINKS_LIMIT = 4_000L
 
         /** Room for thinking plus a long ingredient list. */
         private const val MAX_TOKENS = 8000

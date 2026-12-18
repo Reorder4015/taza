@@ -52,10 +52,24 @@ For people who want to change the code or check the rulings. Package `kz.halalch
 
 Runs when the ingredients can't be seen: a photo of the outside of a package that isn't in Open Food Facts, a barcode that isn't there or has no ingredients, or a product name typed in search ("Nutella"), which the first AI reply recognizes as a product.
 
-- The request goes to the provider the user chose, with that provider's own web search: `googleSearch` (Gemini), `web_search` (Claude, OpenAI, Grok). The app visits no page itself.
-- The model answers EXACT (this very product), SIMILAR (same brand, kind and form, or a close one) or NONE, and copies the ingredient list. The app judges that list like any other, so the bundled database overrules the model.
+It takes two requests, because a model that has to search, judge and fill in a form all at once tends to skip the search or give up:
+
+1. **Look up** (`AiClient.research`). A plain question with a plain answer, the way a person would ask an AI: the product's name and the word "ingredients". The provider's own web search does the work: `googleSearch` (Gemini), `web_search` (Claude, OpenAI, Grok). The app visits no page itself. If no page has the very product, the closest one will do, and the answer says so.
+2. **Judge** (`AiClient.judgeFindings`). The findings go back without search, and come out as EXACT (this very product), SIMILAR (a close one, or this kind of product in general) or NONE, with the ingredient list. The app judges that list like any other, so the bundled database overrules the model.
+
+Google refuses its search to keys without billing on the models the app offers. Two other Google models may search with a free key, so for Gemini the app goes down this list until one is allowed (`WebSearch` in `ai/ProviderConfig.kt`, as of 18 December 2026):
+
+| | Free searches a day | |
+|---|---|---|
+| The chosen model | none | 5,000 a month with billing turned on |
+| `gemini-2.5-flash-lite` | 500 | only for accounts that used the 2.5 models before |
+| `gemini-live-1` | 20 | made for talking, so it runs over a WebSocket and hands the list over as a function call; its voice is thrown away |
+
+A refused way is skipped for ten minutes.
+
 - Links come only from the sources the provider reports next to the reply, never from the text the model writes (`ai/WebPages.kt`). For Gemini, Google's search suggestions are shown with them, which its terms ask for.
-- Some keys can't search. Google doesn't include search in the free tier. Then the same question goes out without the search tool, and the answer is shown as "From what AI remembers". Such an answer is never green and never "haram" without doubt: at best it says that nothing haram is known but that it isn't confirmed, and there is a button to search the web by hand. A bare barcode is never answered from memory.
+- If no search is allowed, or it brings nothing, the model says what it knows, and the answer is shown as "From what AI remembers". Such an answer is never green and never "haram" without doubt: at best it says that nothing haram is known but that it isn't confirmed, and there is a button to search the web by hand. A bare barcode is never answered from memory.
+- If the search didn't run, the result says so, with the provider's own reason.
 - A halal certificate on a web page doesn't count for the package in the shopper's hand.
 
 ## The list of AI models

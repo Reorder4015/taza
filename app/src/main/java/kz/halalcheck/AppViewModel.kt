@@ -28,7 +28,9 @@ import kz.halalcheck.ai.AiError
 import kz.halalcheck.ai.AiException
 import kz.halalcheck.ai.AiModel
 import kz.halalcheck.ai.AiPrompt
+import kz.halalcheck.ai.Findings
 import kz.halalcheck.ai.Provider
+import kz.halalcheck.ai.WebSearch
 import kz.halalcheck.data.Analyzer
 import kz.halalcheck.data.Database
 import kz.halalcheck.data.Entry
@@ -82,6 +84,8 @@ sealed interface ScanState {
         val web: WebAnswer? = null,
         /** The product's name, when the shopper may want to search the web for it themselves. */
         val searchFor: String? = null,
+        /** Why the internet search didn't run, if it didn't. */
+        val problem: SearchProblem? = null,
     ) : ScanState
     /** [detail] is the AI provider's own explanation, if it gave one. */
     data class Failed(val mode: ScanMode, val error: ScanError, val provider: Provider, val detail: String? = null) : ScanState
@@ -101,6 +105,11 @@ sealed interface KeyTest {
     data object Passed : KeyTest
     data class Failed(val error: ScanError, val detail: String? = null) : KeyTest
 }
+
+data class SearchProblem(val error: ScanError, val provider: Provider, val detail: String?)
+
+/** What a product is made of according to the internet or the model's memory, if either knew. */
+private class LookUp(val web: WebAnswer?, val problem: SearchProblem? = null)
 
 /** A search the list has no answer for, while the AI is asked about it, or after that went wrong. */
 data class Asking(val query: String, val provider: Provider, val error: ScanError? = null, val notFood: Boolean = false, val detail: String? = null) {
@@ -173,8 +182,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var lastPhoto: ByteArray? = null
     /** The last product looked up by name alone. */
     private var lastName: String? = null
-    /** Providers whose key has no web search, such as Google's free ones. Asked again after a restart or with a new key. */
-    private val noWebSearch = HashSet<Provider>()
+    /** Ways to search the web that a key was refused, such as Google's own search with a free key, and when that was. Tried again ten minutes later. */
+    private val refusedSearches = HashMap<Pair<Provider, WebSearch>, Pair<Long, AiException>>()
     private var listJob: Job? = null
     private var startedAt = 0L
 
@@ -355,7 +364,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             keyTest = try {
                 val offered = ai.models(provider, key)
                 withContext(Dispatchers.IO) { settings.setApiKey(provider, key) }
-                noWebSearch -= provider
+                refusedSearches.keys.removeAll { it.first == provider }
                 offer(provider, offered)
                 providersWithKey = providersWithKey + provider
                 choose(provider)
@@ -545,9 +554,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         scan = ScanState.Loading(ScanMode.PHOTO, web = name)
         val request = AiPrompt.webRequest(answer.productName.ifBlank { name }, answer.brand, answer.frontText, answer.barcode.orEmpty(), answer.medicine)
-        val web = quietly { findOnWeb(provider, request, memory = true) }
-        scan = if (web == null) done.copy(ai = run(model), searchFor = name) else
-            ScanState.Done(judge.judge(web, answer, madhab, language), ScanMode.PHOTO, product, run(model), found = found, web = web, searchFor = name)
+        val lookUp = quietlyFindOnWeb(provider, request, memory = true)
+        scan = if (lookUp.web == null) done.copy(ai = run(model), searchFor = name, problem = lookUp.problem) else
+            ScanState.Done(judge.judge(lookUp.web, answer, madhab, language), ScanMode.PHOTO, product, run(model), found = found, web = lookUp.web, searchFor = name, problem = lookUp.problem)
     }
 
     /** For a barcode Open Food Facts has nothing on. Null without a key, or if the internet has nothing either. */
@@ -556,8 +565,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val name = listOfNotNull(product?.brand, product?.name).filter(String::isNotBlank).distinct().joinToString(" ")
         scan = ScanState.Loading(ScanMode.BARCODE, web = name.ifBlank { code })
         // Nobody remembers barcodes, so a number alone is only worth a real search, and only an exact match counts.
-        val web = quietly { findOnWeb(provider, AiPrompt.webRequest(name, barcode = code), memory = name.isNotBlank()) }?.takeIf { name.isNotBlank() || it.match == Match.EXACT } ?: return null
-        return ScanState.Done(judge().judge(web, null, madhab, language), ScanMode.BARCODE, product, run(models.getValue(provider)), web = web, searchFor = name.ifBlank { code })
+        val lookUp = quietlyFindOnWeb(provider, AiPrompt.webRequest(name, barcode = code), memory = name.isNotBlank())
+        val web = lookUp.web?.takeIf { name.isNotBlank() || it.match == Match.EXACT } ?: return null
+        return ScanState.Done(judge().judge(web, null, madhab, language), ScanMode.BARCODE, product, run(models.getValue(provider)), web = web, searchFor = name.ifBlank { code }, problem = lookUp.problem)
     }
 
     private suspend fun checkName(name: String) {
@@ -569,35 +579,59 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         scan = try {
-            val web = findOnWeb(provider, AiPrompt.webRequest(name), memory = true)
-            val report = web?.let { judge().judge(it, null, madhab, language) } ?: Report(Verdict.UNKNOWN, emptyList(), emptyList())
-            ScanState.Done(report, ScanMode.PHOTO, ai = run(models.getValue(provider)), web = web, searchFor = name)
+            val lookUp = findOnWeb(provider, AiPrompt.webRequest(name), memory = true)
+            val report = lookUp.web?.let { judge().judge(it, null, madhab, language) } ?: Report(Verdict.UNKNOWN, emptyList(), emptyList())
+            ScanState.Done(report, ScanMode.PHOTO, ai = run(models.getValue(provider)), web = lookUp.web, searchFor = name, problem = lookUp.problem)
         } catch (e: AiException) {
             ScanState.Failed(ScanMode.PHOTO, e.error.toScanError(), provider, e.detail)
         }
     }
 
     /**
-     * The ingredients of a product that can't be read off its package: from the provider's web search, or where the key
-     * doesn't include that and [memory] is allowed, from what the model knows. Null when neither has anything.
+     * The ingredients of a product that can't be read off its package. Each way to search the web is tried until the key
+     * is allowed to use one. If none is, or the web has nothing, and [memory] is allowed, the model says what it knows.
      */
-    private suspend fun findOnWeb(provider: Provider, request: String, memory: Boolean): WebAnswer? {
+    private suspend fun findOnWeb(provider: Provider, request: String, memory: Boolean): LookUp {
         val key = settings.apiKey(provider) ?: throw AiException(AiError.NO_KEY)
         val model = models.getValue(provider)
-        suspend fun ask(search: Boolean) = ai.findProduct(provider, model, key, madhab, language, request, search).takeIf { it.match != Match.NONE }
-        var refused = false
-        if (provider !in noWebSearch) try {
-            return ask(search = true)
-        } catch (e: AiException) {
-            // Which of these a key without web search gets isn't documented anywhere.
-            refused = e.error in setOf(AiError.REJECTED, AiError.LIMIT, AiError.INVALID_KEY, AiError.MODEL_MISSING)
-            if (!refused && e.error != AiError.BAD_REPLY) throw e
+        suspend fun judged(findings: Findings) = ai.judgeFindings(provider, model, key, madhab, language, request, findings).takeIf { it.match != Match.NONE }
+        var remembered: Findings? = null
+        var problem: AiException? = null
+        for (search in provider.searches) {
+            val refused = refusedSearches[provider to search]?.takeIf { SystemClock.elapsedRealtime() - it.first < 600_000 }
+            if (refused != null) {
+                problem = refused.second
+                continue
+            }
+            val findings = try {
+                ai.research(provider, model, key, request, search)
+            } catch (e: AiException) {
+                if (e.error == AiError.NO_INTERNET) throw e
+                // Which of these a key without web search gets isn't documented anywhere.
+                if (e.error in setOf(AiError.REJECTED, AiError.LIMIT, AiError.INVALID_KEY, AiError.MODEL_MISSING))
+                    refusedSearches[provider to search] = SystemClock.elapsedRealtime() to e
+                problem = e
+                continue
+            }
+            problem = null
+            // No pages: it answered without searching. The next way may do better.
+            if (findings.pages.isEmpty()) remembered = findings else {
+                judged(findings)?.let { return LookUp(it) }
+                break
+            }
         }
-        if (!memory) return null
-        val answer = ask(search = false)
-        // The same key just worked, so it was the search that was refused. No need to try it every time.
-        if (refused) noWebSearch += provider
-        return answer
+        val reason = problem?.let { SearchProblem(it.error.toScanError(), provider, it.detail) }
+        if (!memory) return LookUp(null, reason)
+        return LookUp(judged(remembered ?: ai.research(provider, model, key, request, search = null)), reason)
+    }
+
+    /** As [findOnWeb], for a check that has something to show without it. The reason for a failure is shown along. */
+    private suspend fun quietlyFindOnWeb(provider: Provider, request: String, memory: Boolean) = try {
+        findOnWeb(provider, request, memory)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        LookUp(null, SearchProblem((e as? AiException)?.error?.toScanError() ?: ScanError.NO_ANSWER, provider, (e as? AiException)?.detail))
     }
 
     /** Null when the product isn't there or can't be reached. The photo still gets its answer. */

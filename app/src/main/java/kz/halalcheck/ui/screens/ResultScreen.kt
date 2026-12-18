@@ -357,6 +357,20 @@ private fun WebNote(state: ScanState.Done) {
             web.suggestions?.takeIf { web.pages.isNotEmpty() }?.let { SearchSuggestions(it, Modifier.padding(horizontal = 12.dp)) }
         }
     }
+    state.problem?.let { problem ->
+        Panel(palette.neutral.container, Modifier.padding(top = 10.dp)) {
+            Column(Modifier.padding(18.dp)) {
+                val offline = problem.error == ScanError.NO_INTERNET
+                Text(
+                    stringResource(if (offline) R.string.err_no_internet_title else R.string.search_failed_title),
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.neutral.content,
+                )
+                val text = if (offline) stringResource(R.string.err_no_internet_text) else stringResource(R.string.search_failed_text, problem.provider.label)
+                val detail = problem.detail?.let { stringResource(R.string.err_detail, problem.provider.label, it) }
+                Text(listOfNotNull(text, detail).joinToString("\n\n"), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = palette.neutral.content)
+            }
+        }
+    }
     if (web == null || web.pages.isEmpty()) {
         val query = name + " " + stringResource(R.string.search_web_word)
         SecondaryButton(

@@ -215,12 +215,14 @@
     <string name="memory_fine_text">ЖИ бұл өнімнің әдеттегі құрамын біледі және одан харам не күмәнді ештеңе көріп тұрған жоқ.</string>
     <string name="web_nothing_title">Құрамы табылмады</string>
     <string name="web_nothing_text">ЖИ бұл өнімнің құрамын таба алмады. Құрамын немесе штрихкодын суретке түсіріңіз.</string>
+    <string name="search_failed_title">Интернеттен іздеу іске аспады</string>
+    <string name="search_failed_text">%s іздеуге рұқсат бермеді немесе жауап қатпады, сондықтан сайттар тексерілген жоқ.</string>
     <string name="search_web">Интернеттен өзіңіз іздеу</string>
     <string name="search_web_word">құрамы</string>
     <string name="models_live">%1$s кілтіңізге беретін модельдер, жаңалары жоғарыда. Жаңартылды: %2$s.</string>
     <string name="models_no_key">Кілт қосқаннан кейін жаңа модельдер мұнда өздігінен шығады.</string>
     <string name="web_cost">Қаптамада құрамы көрінбесе, ЖИ оны интернеттен іздейді. Әр іздеу бірнеше АҚШ центі тұрады.</string>
-    <string name="web_cost_gemini">Қаптамада құрамы көрінбесе, ЖИ оны интернеттен іздей алады. Google мұны тек төлемі қосылған кілттерге рұқсат етеді. Басқа кілттермен ЖИ жадынан жауап береді.</string>
+    <string name="web_cost_gemini">Қаптамада құрамы көрінбесе, ЖИ оны интернеттен іздейді. Google-дің тегін кілтімен бұл күніне шамамен 20 рет істейді. Одан кейін ЖИ жадынан жауап береді.</string>
     <string name="support_title">Қосымшаны қолдау</string>
     <string name="support_text">Тегін әрі жарнамасыз. Пайдасы тисе, әзірлеушіге кофе алып беріңіз.</string>
     <string name="source_code">Бастапқы код</string>

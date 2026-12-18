@@ -18,6 +18,14 @@ data class AiModel(
 )
 
 /**
+ * Ways to search the web. [MODEL] is the chosen model with its provider's search. Google refuses that to keys without
+ * billing, but has two models whose search is free: an [OLDER] one, only for accounts that used it before (500 searches
+ * a day), and the [LIVE] one made for talking (20 a day). Both as of 18 December 2026, aistudio.google.com/docs/pricing
+ * and /docs/rate-limits.
+ */
+enum class WebSearch { MODEL, OLDER, LIVE }
+
+/**
  * The models the app starts with. Checked against each provider's docs on 18 December 2026. The first model of each
  * provider is the recommended one: reading a label is an easy job, so speed matters more than strength.
  *
@@ -50,6 +58,8 @@ enum class Provider(
     val quick: String?,
     /** More models with a known price. */
     val others: List<AiModel> = emptyList(),
+    /** Tried in this order until the key is allowed to use one. */
+    val searches: List<WebSearch> = listOf(WebSearch.MODEL),
 ) {
     GEMINI(
         label = "Google Gemini",
@@ -66,6 +76,7 @@ enum class Provider(
             AiModel("gemini-helium", "Gemini Helium", Strength.BALANCED, Price.FEW_CENTS, effort = "LOW"),
             AiModel("gemini-4-neon", "Gemini 4 Neon", Strength.STRONGEST, Price.FEW_CENTS, effort = "LOW"),
         ),
+        searches = WebSearch.entries,
     ),
     CLAUDE(
         label = "Anthropic Claude",
@@ -108,6 +119,10 @@ enum class Provider(
     fun known(id: String) = (models + others).firstOrNull { it.id == id }
 
     companion object {
+        /** See [WebSearch]. */
+        val OLDER_SEARCH = AiModel("gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite")
+        const val LIVE_SEARCH = "gemini-live-1"
+
         /** Free tier without a card, reads photos, and the model is built for speed. */
         val recommended = GEMINI
     }

@@ -216,12 +216,14 @@
     <string name="memory_fine_text">AI knows what this product is usually made of and sees nothing haram or doubtful in it.</string>
     <string name="web_nothing_title">Ingredients not found</string>
     <string name="web_nothing_text">AI couldn\'t find out what this product is made of. Take a photo of the ingredient list or the barcode.</string>
+    <string name="search_failed_title">The internet search didn\'t work</string>
+    <string name="search_failed_text">%s didn\'t let the app search or didn\'t answer, so no website was checked.</string>
     <string name="search_web">Search the web yourself</string>
     <string name="search_web_word">ingredients</string>
     <string name="models_live">These are the models %1$s offers your key, newest first. Updated %2$s.</string>
     <string name="models_no_key">Once you add a key, the newest models appear here by themselves.</string>
     <string name="web_cost">If a package shows no ingredients, AI searches the internet for them. That costs a few US cents each time.</string>
-    <string name="web_cost_gemini">If a package shows no ingredients, AI can search the internet for them. Google allows that only for keys with billing turned on. With other keys AI answers from memory.</string>
+    <string name="web_cost_gemini">If a package shows no ingredients, AI searches the internet for them. With a free Google key that works about 20 times a day. After that AI answers from memory.</string>
     <string name="support_title">Support the app</string>
     <string name="support_text">It\'s free and has no ads. If it helps you, buy the developer a coffee.</string>
     <string name="source_code">Source code</string>

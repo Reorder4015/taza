@@ -215,12 +215,14 @@
     <string name="memory_fine_text">Yapay zekâ bu ürünün genelde neden yapıldığını biliyor ve içinde haram ya da şüpheli bir şey görmüyor.</string>
     <string name="web_nothing_title">İçindekiler bulunamadı</string>
     <string name="web_nothing_text">Yapay zekâ bu ürünün içeriğini bulamadı. İçindekiler listesinin veya barkodun fotoğrafını çekin.</string>
+    <string name="search_failed_title">İnternet araması çalışmadı</string>
+    <string name="search_failed_text">%s aramaya izin vermedi veya cevap vermedi, bu yüzden hiçbir siteye bakılmadı.</string>
     <string name="search_web">Web\'de kendiniz arayın</string>
     <string name="search_web_word">içindekiler</string>
     <string name="models_live">%1$s tarafından anahtarınıza sunulan modeller, en yeniler üstte. Güncelleme: %2$s.</string>
     <string name="models_no_key">Anahtar ekledikten sonra en yeni modeller burada kendiliğinden görünür.</string>
     <string name="web_cost">Ambalajda içindekiler görünmüyorsa yapay zekâ bunları internette arar. Her arama birkaç ABD senti tutar.</string>
-    <string name="web_cost_gemini">Ambalajda içindekiler görünmüyorsa yapay zekâ bunları internette arayabilir. Google buna yalnızca faturalandırması açık anahtarlarda izin verir. Diğer anahtarlarla yapay zekâ hafızasından cevap verir.</string>
+    <string name="web_cost_gemini">Ambalajda içindekiler görünmüyorsa yapay zekâ bunları internette arar. Ücretsiz Google anahtarıyla bu günde yaklaşık 20 kez çalışır. Sonrasında yapay zekâ hafızasından cevap verir.</string>
     <string name="support_title">Uygulamayı destekleyin</string>
     <string name="support_text">Ücretsiz ve reklamsız. İşinize yarıyorsa geliştiriciye bir kahve ısmarlayın.</string>
     <string name="source_code">Kaynak kodu</string>

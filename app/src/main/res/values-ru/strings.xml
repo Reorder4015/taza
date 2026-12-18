@@ -215,12 +215,14 @@
     <string name="memory_fine_text">ИИ знает обычный состав этого продукта и не видит в нём ничего харамного или сомнительного.</string>
     <string name="web_nothing_title">Состав не найден</string>
     <string name="web_nothing_text">ИИ не смог узнать состав этого продукта. Сфотографируйте состав или штрихкод.</string>
+    <string name="search_failed_title">Поиск в интернете не сработал</string>
+    <string name="search_failed_text">%s не разрешил поиск или не ответил, поэтому сайты не проверялись.</string>
     <string name="search_web">Поискать в интернете самому</string>
     <string name="search_web_word">состав</string>
     <string name="models_live">Это модели, которые %1$s даёт вашему ключу, сначала новые. Обновлено: %2$s.</string>
     <string name="models_no_key">Когда вы добавите ключ, новые модели будут появляться здесь сами.</string>
     <string name="web_cost">Если на упаковке не видно состава, ИИ ищет его в интернете. Каждый раз это стоит несколько центов США.</string>
-    <string name="web_cost_gemini">Если на упаковке не видно состава, ИИ может найти его в интернете. Google разрешает это только ключам с подключённой оплатой. С другими ключами ИИ отвечает по памяти.</string>
+    <string name="web_cost_gemini">Если на упаковке не видно состава, ИИ ищет его в интернете. С бесплатным ключом Google это работает примерно 20 раз в день. После этого ИИ отвечает по памяти.</string>
     <string name="support_title">Поддержать приложение</string>
     <string name="support_text">Оно бесплатное и без рекламы. Если помогает, угостите разработчика кофе.</string>
     <string name="source_code">Исходный код</string>
