@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512" role="img" aria-label="Square Kufic">
+  <defs><linearGradient id="a" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#12805C"/><stop offset="1" stop-color="#0A4F3B"/></linearGradient></defs>
+  <rect x="18" y="18" width="72" height="72" rx="16.5" fill="url(#a)"/>
+  <g>
+    <path d="M64.25,33.50 L74.50,33.50 L74.50,54.00 L66.30,54.00 L66.30,74.50 M76.55,74.50 L49.90,74.50 L49.90,31.45 M58.10,31.45 L58.10,74.50" fill="none" stroke="#F4E3B2" stroke-width="4.1" stroke-linecap="butt" stroke-linejoin="miter"/>
+    <path d="M41.70,31.45 L41.70,74.50 L33.50,74.50 L33.50,56.05" fill="none" stroke="#F4E3B2" stroke-width="4.1" stroke-linecap="butt" stroke-linejoin="miter"/>
+  </g>
+</svg>

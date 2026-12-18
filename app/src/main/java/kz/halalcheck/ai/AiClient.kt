@@ -1,0 +1,388 @@
+package kz.halalcheck.ai
+
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import kz.halalcheck.data.AiAnswer
+import kz.halalcheck.data.AiRuling
+import kz.halalcheck.data.Language
+import kz.halalcheck.data.Madhab
+import kz.halalcheck.data.WebAnswer
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSource
+
+enum class AiError { NO_KEY, INVALID_KEY, NO_INTERNET, LIMIT, MODEL_MISSING, REFUSED, BAD_REPLY, REJECTED, SERVER }
+
+/** [detail] is the provider's own explanation, with the key taken out, for the cases where ours would only be a guess. */
+class AiException(val error: AiError, val detail: String? = null) : Exception(error.name)
+
+/** Calls the chosen provider over plain HTTPS. The key goes into a request header and nowhere else. */
+class AiClient(
+    http: OkHttpClient,
+    /** How long to wait before asking an overloaded service again, in milliseconds. */
+    private val pauses: List<Long> = listOf(1_000, 3_000),
+    private val baseUrl: (Provider) -> String = Provider::baseUrl,
+) {
+
+    /** How much has to be left out of a request before a model takes it, by model id. Kept until the app closes. */
+    private val plainer = ConcurrentHashMap<String, Int>()
+
+    private val http = http.newBuilder()
+        .readTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
+        .build()
+
+    /**
+     * [jpeg] is base64 without line breaks, or null for a text-only question. The reply is streamed, and
+     * [onProgress] hears about the ingredient list as it grows, in the caller's context.
+     */
+    suspend fun ask(
+        provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, jpeg: String?,
+        onProgress: (AiPrompt.Progress) -> Unit = {},
+    ): AiAnswer = coroutineScope {
+        val progress = Channel<AiPrompt.Progress>(Channel.CONFLATED)
+        val listener = launch { for (step in progress) onProgress(step) }
+        val text = try {
+            complete(provider, model, key, AiPrompt.system(madhab, language), AiPrompt.schema, request, jpeg) { AiPrompt.ingredientsSoFar(it)?.let(progress::trySend) }
+        } finally {
+            progress.close()
+        }
+        listener.join()
+        try {
+            AiPrompt.parse(text)
+        } catch (_: Exception) {
+            throw AiException(AiError.BAD_REPLY)
+        }
+    }
+
+    /** Asks about one ingredient the user searched for. Only the typed words are sent. */
+    suspend fun askIngredient(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, query: String): AiRuling {
+        val text = complete(provider, model, key, AiPrompt.ingredientSystem(madhab, language), AiPrompt.ingredientSchema, AiPrompt.ingredientRequest(query), null) { }
+        return try {
+            AiPrompt.parseIngredient(text)
+        } catch (_: Exception) {
+            throw AiException(AiError.BAD_REPLY)
+        }
+    }
+
+    /**
+     * Asks once, and again where that can help: an overloaded service gets a little time, and a service that turns the
+     * request down is asked without the enforced reply format, because how complex a format may be is nowhere written down
+     * and can change. Then the format is described in the instructions, and the parser checks what comes back.
+     */
+    private suspend fun complete(
+        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject, request: String, jpeg: String?, web: WebPages? = null, onText: (String) -> Unit,
+    ): String {
+        // 0 is the full request, 1 has the format in words only, 2 also leaves the amount of thinking to the model.
+        // Not every model takes an enforced format together with web search, so there it is always words.
+        var level = maxOf(plainer[model.id] ?: 0, if (web == null) 0 else 1)
+        var rejected = false
+        var waits = 0
+        while (true) {
+            var answering = false
+            try {
+                val instructions = if (level == 0) system else system + "\n\n" + AiPrompt.formatInWords(schema)
+                val asked = if (level == 2) model.copy(effort = null) else model
+                val text = askOnce(provider, asked, key, instructions, schema.takeIf { level == 0 }, request, jpeg, web) { answering = true; onText(it) }
+                if (rejected) plainer[model.id] = level
+                return text
+            } catch (e: AiException) {
+                when {
+                    // With web search the search itself is the likeliest reason, and the caller has another way then.
+                    e.error == AiError.REJECTED && web == null && level < (if (model.effort == null) 1 else 2) -> { level++; rejected = true }
+                    e.error == AiError.SERVER && !answering && waits < pauses.size -> {
+                        delay(pauses[waits++])
+                        // Some services answer a format they can't handle with a server error.
+                        if (waits == pauses.size) level = maxOf(level, 1)
+                    }
+                    else -> throw e
+                }
+            }
+        }
+    }
+
+    private suspend fun askOnce(
+        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages?, onText: (String) -> Unit,
+    ): String {
+        val (path, plain) = when (provider) {
+            Provider.GEMINI -> "/models/${model.id}:streamGenerateContent?alt=sse" to geminiBody(model, system, request, jpeg, schema, json = web == null) // Only some models take JSON mode together with search.
+            Provider.CLAUDE -> "/messages" to claudeBody(model, system, request, jpeg, schema)
+            Provider.OPENAI, Provider.GROK -> "/responses" to responsesBody(model, system, request, jpeg, schema)
+        }
+        val body = if (web == null) plain else JsonObject(plain + searchTool(provider))
+        return send(provider, key, path, body) { source -> readStream(provider, key, source, web, onText) }
+    }
+
+    /** The models this key can use right now, the recommended one first. Costs nothing, so it also serves to check a key. */
+    suspend fun models(provider: Provider, key: String): List<AiModel> {
+        val body = send(provider, key, ModelList.path(provider), null) { it.readUtf8() }
+        return try {
+            ModelList.parse(provider, body)
+        } catch (_: Exception) {
+            throw AiException(AiError.BAD_REPLY)
+        }
+    }
+
+    /**
+     * Looks for a product whose ingredients the shopper can't show. With [search] the provider's own web search runs,
+     * which needs a key with billing. Without it the model answers from memory, and [WebAnswer.pages] stays empty.
+     */
+    suspend fun findProduct(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, search: Boolean): WebAnswer {
+        val pages = if (search) WebPages() else null
+        val text = complete(provider, model, key, AiPrompt.webSystem(madhab, language, search), AiPrompt.webSchema, request, null, pages) { }
+        return try {
+            AiPrompt.parseWeb(text).copy(pages = pages?.best().orEmpty(), suggestions = pages?.suggestions)
+        } catch (_: Exception) {
+            throw AiException(AiError.BAD_REPLY)
+        }
+    }
+
+    /** Opens the connection early, so the photo doesn't have to wait for it. Sends neither the key nor any data. */
+    suspend fun warmUp(provider: Provider) {
+        withContext(Dispatchers.IO) {
+            runCatching { http.newCall(Request.Builder().url(baseUrl(provider)).head().build()).execute().close() }
+        }
+    }
+
+    private suspend fun <T> send(provider: Provider, key: String, path: String, body: JsonObject?, read: suspend (BufferedSource) -> T): T = withContext(Dispatchers.IO) {
+        val request = try {
+            Request.Builder().url(baseUrl(provider) + path).apply {
+                when (provider) {
+                    Provider.GEMINI -> header("x-goog-api-key", key)
+                    Provider.CLAUDE -> header("x-api-key", key).header("anthropic-version", "2026-10-21")
+                    Provider.OPENAI, Provider.GROK -> header("Authorization", "Bearer $key")
+                }
+                // Compression could hold back pieces of a streamed reply.
+                if (body != null) header("Accept-Encoding", "identity").post(body.toString().toRequestBody(JSON))
+            }.build()
+        } catch (_: IllegalArgumentException) {
+            // The pasted key has characters a header can't carry. Don't rethrow: the message would quote the key.
+            throw AiException(AiError.INVALID_KEY)
+        }
+        val call = http.newCall(request)
+        // Leaving the screen stops the request at once instead of letting it run on.
+        var finished = false
+        val watcher = launch { try { awaitCancellation() } finally { if (!finished) call.cancel() } }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) {
+                    val answer = response.body.string()
+                    throw AiException(errorFor(response.code, answer), detailOf(response.code, answer, key))
+                }
+                read(response.body.source())
+            }
+        } catch (_: IOException) {
+            ensureActive()
+            throw AiException(AiError.NO_INTERNET)
+        } finally {
+            finished = true
+            watcher.cancel()
+        }
+    }
+
+    /** Collects the text of a server-sent event stream. All four providers send one JSON object per "data:" line. */
+    private suspend fun readStream(provider: Provider, key: String, source: BufferedSource, web: WebPages?, onText: (String) -> Unit): String {
+        val text = StringBuilder()
+        while (true) {
+            val line = source.readUtf8Line() ?: break
+            currentCoroutineContext().ensureActive()
+            if (!line.startsWith("data:")) continue
+            val event = try {
+                Json.parseToJsonElement(line.substring(5)).jsonObject
+            } catch (_: Exception) {
+                continue // Such as "[DONE]".
+            }
+            web?.collect(event)
+            val piece = when (provider) {
+                Provider.GEMINI -> geminiPiece(event, key)
+                Provider.CLAUDE -> claudePiece(event)
+                Provider.OPENAI, Provider.GROK -> responsesPiece(event)
+            }
+            if (piece.isNullOrEmpty()) continue
+            text.append(piece)
+            onText(text.toString())
+        }
+        return text.toString()
+    }
+
+    companion object {
+        private val JSON = "application/json".toMediaType()
+
+        internal fun errorFor(code: Int, body: String): AiError {
+            val text = body.lowercase()
+            // Gemini and xAI answer 400, not 401, to a wrong key.
+            val keyComplaint = "api_key_invalid" in text || "api key" in text && ("incorrect" in text || "not valid" in text || "invalid" in text)
+            val moneyComplaint = "credit" in text || "billing" in text || "quota" in text
+            return when {
+                code == 401 || code == 400 && keyComplaint -> AiError.INVALID_KEY
+                code == 402 || code == 429 || code in 400..403 && moneyComplaint -> AiError.LIMIT
+                code == 403 -> AiError.INVALID_KEY
+                code == 404 -> AiError.MODEL_MISSING
+                // Something is wrong with the request itself. Waiting doesn't help, so it must not look like an outage.
+                code in 400..499 && code != 408 -> AiError.REJECTED
+                else -> AiError.SERVER
+            }
+        }
+
+        /** The provider's reason in its own words, such as "400 INVALID_ARGUMENT: ...". Wrong keys need no more words than ours. */
+        internal fun detailOf(code: Int, body: String, key: String): String? {
+            if (errorFor(code, body) == AiError.INVALID_KEY && code != 403) return null
+            val error = runCatching { Json.parseToJsonElement(body).jsonObject["error"] }.getOrNull()
+            val fields = error as? JsonObject
+            val message = (fields?.get("message") ?: error as? JsonPrimitive)?.let { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+            val name = (fields?.get("status") ?: fields?.get("type"))?.let { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+            val text = "$code $name".trim() + if (message.isBlank()) "" else ": " + message.replace(Regex("\\s+"), " ").trim()
+            return text.replace(key, "...").take(260)
+        }
+
+        /** Each provider's built-in web search. */
+        private fun searchTool(provider: Provider) = buildJsonObject {
+            putJsonArray("tools") {
+                addJsonObject {
+                    when (provider) {
+                        Provider.GEMINI -> putJsonObject("googleSearch") { }
+                        Provider.CLAUDE -> {
+                            put("type", "web_search_20260318"); put("name", "web_search"); put("max_uses", 3)
+                            putJsonArray("allowed_callers") { add("direct") } // No code execution for a simple look-up.
+                        }
+                        Provider.OPENAI, Provider.GROK -> put("type", "web_search")
+                    }
+                }
+            }
+            if (provider == Provider.OPENAI) putJsonArray("include") { add("web_search_call.action.sources") }
+            if (provider == Provider.GROK) putJsonArray("include") { add("no_inline_citations") }
+        }
+
+        internal fun geminiBody(model: AiModel, system: String, request: String, jpeg: String?, schema: JsonObject? = AiPrompt.schema, json: Boolean = true) = buildJsonObject {
+            putJsonObject("systemInstruction") { putJsonArray("parts") { addJsonObject { put("text", system) } } }
+            putJsonArray("contents") {
+                addJsonObject {
+                    put("role", "user")
+                    putJsonArray("parts") {
+                        if (jpeg != null) addJsonObject {
+                            putJsonObject("inlineData") { put("mimeType", "image/jpeg"); put("data", jpeg) }
+                        }
+                        addJsonObject { put("text", request) }
+                    }
+                }
+            }
+            putJsonObject("generationConfig") {
+                if (json) put("responseMimeType", "application/json")
+                if (schema != null) put("responseSchema", AiPrompt.geminiSchema(schema))
+                if (model.effort != null) putJsonObject("thinkingConfig") { put("thinkingLevel", model.effort) }
+            }
+        }
+
+        internal fun claudeBody(model: AiModel, system: String, request: String, jpeg: String?, schema: JsonObject? = AiPrompt.schema) = buildJsonObject {
+            put("model", model.id)
+            put("stream", true)
+            put("max_tokens", MAX_TOKENS)
+            put("system", system)
+            putJsonObject("output_config") {
+                if (model.effort != null) put("effort", model.effort)
+                if (schema != null) putJsonObject("format") { put("type", "json_schema"); put("schema", schema) }
+            }
+            putJsonArray("messages") {
+                addJsonObject {
+                    put("role", "user")
+                    putJsonArray("content") {
+                        if (jpeg != null) addJsonObject {
+                            put("type", "image")
+                            putJsonObject("source") { put("type", "base64"); put("media_type", "image/jpeg"); put("data", jpeg) }
+                        }
+                        addJsonObject { put("type", "text"); put("text", request) }
+                    }
+                }
+            }
+        }
+
+        /** OpenAI and xAI share the Responses API shape. */
+        internal fun responsesBody(model: AiModel, system: String, request: String, jpeg: String?, schema: JsonObject? = AiPrompt.schema) = buildJsonObject {
+            put("model", model.id)
+            put("stream", true)
+            put("store", false)
+            put("max_output_tokens", MAX_TOKENS)
+            if (model.effort != null) putJsonObject("reasoning") { put("effort", model.effort) }
+            putJsonArray("input") {
+                addJsonObject { put("role", "system"); put("content", system) }
+                addJsonObject {
+                    put("role", "user")
+                    putJsonArray("content") {
+                        if (jpeg != null) addJsonObject {
+                            put("type", "input_image")
+                            put("image_url", "data:image/jpeg;base64,$jpeg")
+                            put("detail", "high")
+                        }
+                        addJsonObject { put("type", "input_text"); put("text", request) }
+                    }
+                }
+            }
+            if (schema != null) putJsonObject("text") {
+                putJsonObject("format") {
+                    put("type", "json_schema"); put("name", "halal_check"); put("strict", true); put("schema", schema)
+                }
+            }
+        }
+
+        private fun geminiPiece(event: JsonObject, key: String): String? {
+            event["error"]?.let {
+                val code = it.jsonObject.text("code")?.toIntOrNull() ?: 500
+                throw AiException(errorFor(code, it.toString()), detailOf(code, event.toString(), key))
+            }
+            if (event["promptFeedback"]?.jsonObject?.containsKey("blockReason") == true) throw AiException(AiError.REFUSED)
+            return event["candidates"]?.jsonArray?.firstOrNull()?.jsonObject
+                ?.get("content")?.jsonObject?.get("parts")?.jsonArray?.map { it.jsonObject }
+                ?.filter { it["thought"]?.jsonPrimitive?.boolean != true }
+                ?.mapNotNull { it.text("text") }?.joinToString("")
+        }
+
+        private fun claudePiece(event: JsonObject): String? {
+            val delta = event["delta"]?.jsonObject
+            when (event.text("type")) {
+                "content_block_delta" -> if (delta?.text("type") == "text_delta") return delta.text("text")
+                "message_delta" -> if (delta?.text("stop_reason") == "refusal") throw AiException(AiError.REFUSED)
+                "error" -> throw AiException(AiError.SERVER)
+            }
+            return null
+        }
+
+        private fun responsesPiece(event: JsonObject): String? = when (event.text("type")) {
+            "response.output_text.delta" -> event.text("delta")
+            "response.refusal.delta", "response.refusal.done" -> throw AiException(AiError.REFUSED)
+            "response.failed", "error" -> throw AiException(AiError.SERVER)
+            else -> null
+        }
+
+        private fun Map<String, JsonElement>.text(key: String) = get(key)?.jsonPrimitive?.contentOrNull
+
+        /** Room for thinking plus a long ingredient list. */
+        private const val MAX_TOKENS = 8000
+    }
+}

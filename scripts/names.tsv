@@ -1,0 +1,239 @@
+# code|category|description key|en|ru|kk|tr|aliases. "!" = also matched inside ingredient texts
+E100|COLOR|plant_color|Curcumin (Turmeric)|Куркумин (куркума)|Куркумин (куркума)|Kurkumin (Zerdeçal)|turmeric,curcuma,!curcumin,!куркумин,!kurkumin
+E101|COLOR|riboflavin|Riboflavin (Vitamin B2)|Рибофлавин (витамин B2)|Рибофлавин (B2 дәрумені)|Riboflavin (B2 Vitamini)|vitamin b2,lactoflavin,!riboflavin,!рибофлавин
+E102|COLOR|dye_synth|Tartrazine|Тартразин|Тартразин|Tartrazin|yellow 5,fd&c yellow 5,!tartrazine,!тартразин,!tartrazin
+E104|COLOR|dye_synth|Quinoline Yellow|Хинолиновый жёлтый|Хинолин сарысы|Kinolin Sarısı|!quinoline yellow,!хинолиновый желтый
+E107|COLOR|dye_synth|Yellow 2G|Жёлтый 2G|Сары 2G|Sarı 2G|
+E110|COLOR|dye_synth|Sunset Yellow FCF|Жёлтый «солнечный закат» FCF|Күн батуы сарысы FCF|Gün Batımı Sarısı FCF|orange yellow s,yellow 6,!sunset yellow,!желтый солнечный закат
+E120|COLOR|carmine|Carmine (Cochineal, Carminic Acid)|Кармин (кошениль, карминовая кислота)|Кармин (кошениль, кармин қышқылы)|Karmin (Koşnil, Karminik Asit)|natural red 4,crimson lake,!carmine,!carmines,!cochineal,!carminic acid,!кармин,!кармины,!кошениль,!карминовая кислота,!karmin,!koşnil,!karminik asit,!cochenille,!karmín
+E122|COLOR|dye_synth|Carmoisine (Azorubine)|Кармуазин (азорубин)|Кармуазин (азорубин)|Karmoisin (Azorubin)|!azorubine,!carmoisine,!азорубин,!кармуазин,!azorubin
+E123|COLOR|dye_synth|Amaranth|Амарант (краситель)|Амарант (бояғыш)|Amarant (boya)|red 2
+E124|COLOR|dye_synth|Ponceau 4R (Cochineal Red A)|Понсо 4R (пунцовый 4R)|Понсо 4R|Ponso 4R|!ponceau 4r,!cochineal red a,!cochineal red,!понсо 4r,!пунцовый 4r,!ponso 4r
+E127|COLOR|dye_synth|Erythrosine|Эритрозин|Эритрозин|Eritrosin|erythrosine bs,red 3,!erythrosine,!эритрозин,!eritrosin
+E128|COLOR|dye_synth|Red 2G|Красный 2G|Қызыл 2G|Kırmızı 2G|
+E131|COLOR|dye_synth|Patent Blue V|Синий патентованный V|Патенттелген көк V|Patent Mavi V|!patent blue v,!синий патентованный v
+E132|COLOR|dye_synth|Indigo Carmine (Indigotine)|Индигокармин (индиготин)|Индигокармин (индиготин)|İndigo Karmin (İndigotin)|blue 2,!indigo carmine,!indigotine,!индигокармин,!indigo karmin,!indigotin
+E133|COLOR|dye_synth|Brilliant Blue FCF|Синий блестящий FCF|Жарқын көк FCF|Parlak Mavi FCF|blue 1,!brilliant blue,!brilliant blue fcf,!синий блестящий,!parlak mavi,!brillant mavi
+E140|COLOR|plant_color|Chlorophyll|Хлорофилл|Хлорофилл|Klorofil|chlorophylls
+E141|COLOR|plant_color|Copper Complexes of Chlorophyll|Медные комплексы хлорофилла|Хлорофиллдің мыс кешендері|Klorofil Bakır Kompleksleri|copper chlorophyllin
+E142|COLOR|dye_synth|Green S|Зелёный S|Жасыл S|Yeşil S|acid brilliant green bs
+E150|COLOR|caramel|Caramel Color|Сахарный колер (карамельный краситель)|Карамель бояғышы (қант колері)|Karamel Renklendirici|e150a,e150b,e150c,e150d,caramel colour,карамель
+E151|COLOR|dye_synth|Brilliant Black BN (Black PN)|Чёрный блестящий BN|Жарқын қара BN|Parlak Siyah BN|black pn,!brilliant black bn
+E153|COLOR|carbon|Vegetable Carbon (Carbon Black)|Растительный уголь|Өсімдік көмірі|Bitkisel Karbon|charcoal,carbon black,activated charcoal
+E154|COLOR|dye_synth|Brown FK|Коричневый FK|Қоңыр FK|Kahverengi FK|
+E155|COLOR|dye_synth|Brown HT|Коричневый HT|Қоңыр HT|Kahverengi HT|chocolate brown ht
+E160a|COLOR|carotene|Carotenes (Alpha, Beta, Gamma)|Каротины (альфа, бета, гамма)|Каротиндер (альфа, бета, гамма)|Karotenler (Alfa, Beta, Gama)|beta-carotene,бета-каротин,beta karoten,!beta carotene,!carotenes,!бета каротин,!каротины,!beta karoten
+E160b|COLOR|carotene|Annatto (Bixin, Norbixin)|Аннато (биксин, норбиксин)|Аннато (биксин, норбиксин)|Annatto (Biksin, Norbiksin)|achiote
+E160c|COLOR|carotene|Paprika Extract (Capsanthin, Capsorubin)|Экстракт паприки (капсантин, капсорубин)|Паприка сығындысы (капсантин, капсорубин)|Kırmızı Biber Özü (Kapsantin, Kapsorubin)|capsorbin,paprika oleoresin,!paprika extract,!экстракт паприки
+E160d|COLOR|carotene|Lycopene|Ликопин|Ликопин|Likopen|!lycopene,!ликопин,!likopen
+E160e|COLOR|carotene|Beta-apo-8'-carotenal|Бета-апо-8'-каротиналь|Бета-апо-8'-каротиналь|Beta-apo-8'-karotenal|
+E160f|COLOR|carotene|Ethyl Ester of Beta-apo-8'-carotenoic Acid|Этиловый эфир бета-апо-8'-каротиновой кислоты|Бета-апо-8'-каротин қышқылының этил эфирі|Beta-apo-8'-karotenoik Asit Etil Esteri|
+E161a|COLOR|carotene|Flavoxanthin|Флавоксантин|Флавоксантин|Flavoksantin|
+E161b|COLOR|carotene|Lutein|Лютеин|Лютеин|Lutein|!lutein,!лютеин
+E161c|COLOR|carotene|Cryptoxanthin|Криптоксантин|Криптоксантин|Kriptoksantin|
+E161d|COLOR|carotene|Rubixanthin|Рубиксантин|Рубиксантин|Rubiksantin|
+E161e|COLOR|carotene|Violaxanthin|Виолаксантин|Виолаксантин|Violaksantin|
+E161f|COLOR|carotene|Rhodoxanthin|Родоксантин|Родоксантин|Rodoksantin|
+E161g|COLOR|carotene|Canthaxanthin|Кантаксантин|Кантаксантин|Kantaksantin|!canthaxanthin,!кантаксантин
+E162|COLOR|plant_color|Beetroot Red (Betanin)|Свекольный красный (бетанин)|Қызылша қызылы (бетанин)|Pancar Kırmızısı (Betanin)|beet red,!beetroot red,!betanin,!бетанин,!свекольный красный
+E163|COLOR|plant_color|Anthocyanins|Антоцианы|Антоциандар|Antosiyaninler|!anthocyanins,!антоцианы,!antosiyaninler,!antosiyanin
+E170|COLOR|chalk|Calcium Carbonate (Chalk)|Карбонат кальция (мел)|Кальций карбонаты (бор)|Kalsiyum Karbonat (Tebeşir)|!calcium carbonate,!карбонат кальция,!kalsiyum karbonat,!кальций карбонаты,!calcium carbonates,!кальций углекислый,!углекислый кальций,!мел пищевой,!кальций карбонат,!calciumcarbonat,!carbonate de calcium,!carbonato de calcio,!carbonato di calcio
+E171|COLOR|mineral_color|Titanium Dioxide|Диоксид титана|Титан диоксиді|Titanyum Dioksit|
+E172|COLOR|mineral_color|Iron Oxides and Hydroxides|Оксиды и гидроксиды железа|Темір оксидтері мен гидроксидтері|Demir Oksitler ve Hidroksitler|iron oxide
+E173|COLOR|mineral_color|Aluminium|Алюминий|Алюминий|Alüminyum|aluminum
+E174|COLOR|mineral_color|Silver|Серебро|Күміс|Gümüş|
+E175|COLOR|mineral_color|Gold|Золото|Алтын|Altın|
+E180|COLOR|dye_synth|Lithol Rubine BK|Литолрубин BK|Литол рубин BK|Litol Rubin BK|pigment rubine
+E200|PRESERVATIVE|sorbate|Sorbic Acid|Сорбиновая кислота|Сорбин қышқылы|Sorbik Asit|
+E201|PRESERVATIVE|sorbate|Sodium Sorbate|Сорбат натрия|Натрий сорбаты|Sodyum Sorbat|
+E202|PRESERVATIVE|sorbate|Potassium Sorbate|Сорбат калия|Калий сорбаты|Potasyum Sorbat|
+E203|PRESERVATIVE|sorbate|Calcium Sorbate|Сорбат кальция|Кальций сорбаты|Kalsiyum Sorbat|
+E210|PRESERVATIVE|benzoate|Benzoic Acid|Бензойная кислота|Бензой қышқылы|Benzoik Asit|
+E211|PRESERVATIVE|benzoate|Sodium Benzoate|Бензоат натрия|Натрий бензоаты|Sodyum Benzoat|
+E212|PRESERVATIVE|benzoate|Potassium Benzoate|Бензоат калия|Калий бензоаты|Potasyum Benzoat|
+E213|PRESERVATIVE|benzoate|Calcium Benzoate|Бензоат кальция|Кальций бензоаты|Kalsiyum Benzoat|!calcium benzoate,!бензоат кальция
+E214|PRESERVATIVE|paraben|Ethyl Paraben (Ethyl 4-hydroxybenzoate)|Этилпарабен (этил-4-гидроксибензоат)|Этилпарабен (этил-4-гидроксибензоат)|Etil Paraben (Etil 4-hidroksibenzoat)|!ethyl paraben,!ethylparaben
+E215|PRESERVATIVE|paraben|Sodium Ethyl Paraben|Натриевая соль этилпарабена|Этилпарабеннің натрий тұзы|Sodyum Etil Paraben|ethyl 4-hydroxybenzoate sodium salt
+E216|PRESERVATIVE|paraben|Propyl Paraben (Propyl 4-hydroxybenzoate)|Пропилпарабен (пропил-4-гидроксибензоат)|Пропилпарабен (пропил-4-гидроксибензоат)|Propil Paraben (Propil 4-hidroksibenzoat)|!propyl paraben,!propylparaben
+E217|PRESERVATIVE|paraben|Sodium Propyl Paraben|Натриевая соль пропилпарабена|Пропилпарабеннің натрий тұзы|Sodyum Propil Paraben|propyl 4-hydroxybenzoate sodium salt
+E218|PRESERVATIVE|paraben|Methyl Paraben (Methyl 4-hydroxybenzoate)|Метилпарабен (метил-4-гидроксибензоат)|Метилпарабен (метил-4-гидроксибензоат)|Metil Paraben (Metil 4-hidroksibenzoat)|!methyl paraben,!methylparaben
+E219|PRESERVATIVE|paraben|Sodium Methyl Paraben|Натриевая соль метилпарабена|Метилпарабеннің натрий тұзы|Sodyum Metil Paraben|methyl 4-hydroxybenzoate sodium salt
+E220|PRESERVATIVE|sulphite|Sulphur Dioxide|Диоксид серы|Күкірт диоксиді|Kükürt Dioksit|sulfur dioxide
+E221|PRESERVATIVE|sulphite|Sodium Sulphite|Сульфит натрия|Натрий сульфиті|Sodyum Sülfit|sodium sulfite
+E222|PRESERVATIVE|sulphite|Sodium Hydrogen Sulphite|Гидросульфит натрия|Натрий гидросульфиті|Sodyum Hidrojen Sülfit|sodium bisulfite
+E223|PRESERVATIVE|sulphite|Sodium Metabisulphite|Метабисульфит натрия|Натрий метабисульфиті|Sodyum Metabisülfit|sodium metabisulfite,пиросульфит натрия
+E224|PRESERVATIVE|sulphite|Potassium Metabisulphite|Метабисульфит калия|Калий метабисульфиті|Potasyum Metabisülfit|potassium metabisulfite
+E226|PRESERVATIVE|sulphite|Calcium Sulphite|Сульфит кальция|Кальций сульфиті|Kalsiyum Sülfit|calcium sulfite
+E227|PRESERVATIVE|sulphite|Calcium Hydrogen Sulphite|Гидросульфит кальция|Кальций гидросульфиті|Kalsiyum Hidrojen Sülfit|calcium bisulfite
+E230|PRESERVATIVE|fruit_wax|Biphenyl (Diphenyl)|Бифенил (дифенил)|Бифенил (дифенил)|Bifenil (Difenil)|
+E231|PRESERVATIVE|fruit_wax|2-Hydroxybiphenyl|2-Гидроксибифенил (ортофенилфенол)|2-Гидроксибифенил|2-Hidroksibifenil|orthophenylphenol
+E232|PRESERVATIVE|fruit_wax|Sodium Biphenyl-2-yl Oxide|Ортофенилфенолят натрия|Натрий ортофенилфеноляты|Sodyum Ortofenilfenol|sodium orthophenylphenol
+E233|PRESERVATIVE|fruit_wax|Thiabendazole|Тиабендазол|Тиабендазол|Tiyabendazol|2-(thiazol-4-yl) benzimidazole
+E234|PRESERVATIVE|nisin|Nisin|Низин|Низин|Nisin|
+E239|PRESERVATIVE|pres_generic|Hexamine|Гексаметилентетрамин (уротропин)|Гексаметилентетрамин|Heksamin|hexamethylenetetramine
+E249|PRESERVATIVE|nitrite|Potassium Nitrite|Нитрит калия|Калий нитриті|Potasyum Nitrit|
+E250|PRESERVATIVE|nitrite|Sodium Nitrite|Нитрит натрия|Натрий нитриті|Sodyum Nitrit|
+E251|PRESERVATIVE|nitrite|Sodium Nitrate|Нитрат натрия|Натрий нитраты|Sodyum Nitrat|
+E252|PRESERVATIVE|nitrite|Potassium Nitrate (Saltpetre)|Нитрат калия (селитра)|Калий нитраты (селитра)|Potasyum Nitrat (Güherçile)|saltpeter
+E260|ACIDITY|acetic|Acetic Acid|Уксусная кислота|Сірке қышқылы|Asetik Asit|
+E261|ACIDITY|acetic|Potassium Acetate|Ацетат калия|Калий ацетаты|Potasyum Asetat|
+E262|ACIDITY|acetic|Sodium Acetates|Ацетаты натрия|Натрий ацетаттары|Sodyum Asetatlar|sodium acetate,sodium diacetate,potassium hydrogen diacetate,ацетат натрия
+E263|ACIDITY|acetic|Calcium Acetate|Ацетат кальция|Кальций ацетаты|Kalsiyum Asetat|
+E270|ACIDITY|lactic|Lactic Acid|Молочная кислота|Сүт қышқылы|Laktik Asit|!lactic acid,!молочная кислота,!сүт қышқылы,!laktik asit
+E280|PRESERVATIVE|propionate|Propionic Acid|Пропионовая кислота|Пропион қышқылы|Propiyonik Asit|
+E281|PRESERVATIVE|propionate|Sodium Propionate|Пропионат натрия|Натрий пропионаты|Sodyum Propiyonat|
+E282|PRESERVATIVE|propionate|Calcium Propionate|Пропионат кальция|Кальций пропионаты|Kalsiyum Propiyonat|!calcium propionate,!пропионат кальция,!kalsiyum propiyonat
+E283|PRESERVATIVE|propionate|Potassium Propionate|Пропионат калия|Калий пропионаты|Potasyum Propiyonat|
+E290|OTHER|co2|Carbon Dioxide|Диоксид углерода (углекислый газ)|Көміртек диоксиді (көмірқышқыл газы)|Karbondioksit|co2
+E296|ACIDITY|fruit_acid|Malic Acid|Яблочная кислота|Алма қышқылы|Malik Asit|
+E297|ACIDITY|fruit_acid|Fumaric Acid|Фумаровая кислота|Фумар қышқылы|Fumarik Asit|
+E300|ANTIOXIDANT|vitamin_c|Ascorbic Acid (Vitamin C)|Аскорбиновая кислота (витамин C)|Аскорбин қышқылы (C дәрумені)|Askorbik Asit (C Vitamini)|l-ascorbic acid
+E301|ANTIOXIDANT|vitamin_c|Sodium Ascorbate|Аскорбат натрия|Натрий аскорбаты|Sodyum Askorbat|sodium-l-ascorbate
+E302|ANTIOXIDANT|vitamin_c|Calcium Ascorbate|Аскорбат кальция|Кальций аскорбаты|Kalsiyum Askorbat|calcium-l-ascorbate,!calcium ascorbate,!аскорбат кальция
+E304|ANTIOXIDANT|vitamin_c|Ascorbyl Palmitate|Аскорбилпальмитат|Аскорбилпальмитат|Askorbil Palmitat|!ascorbyl palmitate,!аскорбилпальмитат,!askorbil palmitat
+E306|ANTIOXIDANT|vitamin_e|Tocopherol-rich Extract (Vitamin E)|Концентрат токоферолов (витамин E)|Токоферолдар концентраты (E дәрумені)|Tokoferolce Zengin Ekstrakt (E Vitamini)|mixed tocopherols,!tocopherol rich extract,!tocopherol rich extracts,!tocopherols,!токоферолы,!концентрат смеси токоферолов,!tokoferoller
+E307|ANTIOXIDANT|vitamin_e|Alpha-tocopherol|Альфа-токоферол|Альфа-токоферол|Alfa-tokoferol|synthetic alpha-tocopherol,!alpha tocopherol,!альфа токоферол,!alfa tokoferol
+E308|ANTIOXIDANT|vitamin_e|Gamma-tocopherol|Гамма-токоферол|Гамма-токоферол|Gama-tokoferol|synthetic gamma-tocopherol
+E309|ANTIOXIDANT|vitamin_e|Delta-tocopherol|Дельта-токоферол|Дельта-токоферол|Delta-tokoferol|synthetic delta-tocopherol
+E310|ANTIOXIDANT|gallate|Propyl Gallate|Пропилгаллат|Пропилгаллат|Propil Gallat|
+E311|ANTIOXIDANT|gallate|Octyl Gallate|Октилгаллат|Октилгаллат|Oktil Gallat|
+E312|ANTIOXIDANT|gallate|Dodecyl Gallate|Додецилгаллат|Додецилгаллат|Dodesil Gallat|
+E320|ANTIOXIDANT|bha|Butylated Hydroxyanisole (BHA)|Бутилгидроксианизол (БГА)|Бутилгидроксианизол (БГА)|Bütillenmiş Hidroksianisol (BHA)|!bha,!бутилгидроксианизол
+E321|ANTIOXIDANT|bha|Butylated Hydroxytoluene (BHT)|Бутилгидрокситолуол (БГТ, ионол)|Бутилгидрокситолуол (БГТ)|Bütillenmiş Hidroksitoluen (BHT)|!bht,!бутилгидрокситолуол
+E322|EMULSIFIER|lecithin|Lecithin|Лецитин|Лецитин|Lesitin|!lecithin,!lecithins,!лецитин,!лецитины,!lesitin,!lecithine,!lecitina,!lecithinen
+E325|ACIDITY|lactic|Sodium Lactate|Лактат натрия|Натрий лактаты|Sodyum Laktat|!sodium lactate,!лактат натрия,!sodyum laktat
+E326|ACIDITY|lactic|Potassium Lactate|Лактат калия|Калий лактаты|Potasyum Laktat|!potassium lactate,!лактат калия,!potasyum laktat
+E327|ACIDITY|lactic|Calcium Lactate|Лактат кальция|Кальций лактаты|Kalsiyum Laktat|!calcium lactate,!лактат кальция,!kalsiyum laktat
+E330|ACIDITY|citric|Citric Acid|Лимонная кислота|Лимон қышқылы|Sitrik Asit|limon tuzu
+E331|ACIDITY|citric|Sodium Citrates|Цитраты натрия|Натрий цитраттары|Sodyum Sitratlar|sodium citrate,цитрат натрия
+E332|ACIDITY|citric|Potassium Citrates|Цитраты калия|Калий цитраттары|Potasyum Sitratlar|potassium citrate
+E333|ACIDITY|citric|Calcium Citrates|Цитраты кальция|Кальций цитраттары|Kalsiyum Sitratlar|calcium citrate,!calcium citrates,!цитрат кальция
+E334|ACIDITY|tartaric|Tartaric Acid|Винная кислота|Шарап қышқылы|Tartarik Asit|!tartaric acid,!винная кислота,!шарап қышқылы,!tartarik asit
+E335|ACIDITY|tartaric|Sodium Tartrates|Тартраты натрия|Натрий тартраттары|Sodyum Tartaratlar|!sodium tartrate,!тартрат натрия
+E336|ACIDITY|tartaric|Potassium Tartrates (Cream of Tartar)|Тартраты калия (винный камень)|Калий тартраттары (шарап тасы)|Potasyum Tartaratlar (Krem Tartar)|!cream of tartar,!potassium bitartrate,!винный камень,!krem tartar
+E337|ACIDITY|tartaric|Potassium Sodium Tartrate|Тартрат калия-натрия|Калий-натрий тартраты|Potasyum Sodyum Tartarat|rochelle salt
+E338|ACIDITY|phosphate|Phosphoric Acid|Ортофосфорная кислота|Ортофосфор қышқылы|Fosforik Asit|orthophosphoric acid
+E339|ACIDITY|phosphate|Sodium Phosphates|Фосфаты натрия|Натрий фосфаттары|Sodyum Fosfatlar|sodium phosphate
+E340|ACIDITY|phosphate|Potassium Phosphates|Фосфаты калия|Калий фосфаттары|Potasyum Fosfatlar|potassium phosphate
+E341|ACIDITY|phosphate|Calcium Phosphates|Фосфаты кальция|Кальций фосфаттары|Kalsiyum Fosfatlar|!calcium phosphate,!calcium phosphates,!tricalcium phosphate,!фосфат кальция,!фосфаты кальция,!трикальцийфосфат,!kalsiyum fosfat
+E350|ACIDITY|fruit_acid|Sodium Malates|Малаты натрия|Натрий малаттары|Sodyum Malatlar|sodium malate
+E351|ACIDITY|fruit_acid|Potassium Malate|Малат калия|Калий малаты|Potasyum Malat|
+E352|ACIDITY|fruit_acid|Calcium Malates|Малаты кальция|Кальций малаттары|Kalsiyum Malatlar|calcium malate
+E353|ACIDITY|tartaric|Metatartaric Acid|Метавинная кислота|Меташарап қышқылы|Metatartarik Asit|metataric acid
+E355|ACIDITY|fruit_acid|Adipic Acid|Адипиновая кислота|Адипин қышқылы|Adipik Asit|
+E363|ACIDITY|fruit_acid|Succinic Acid|Янтарная кислота|Янтарь қышқылы|Süksinik Asit|
+E370|ACIDITY|acid_generic|1,4-Heptonolactone|1,4-Гептонолактон|1,4-Гептонолактон|1,4-Heptonolakton|1,4-heptonolactane
+E375|OTHER|niacin|Nicotinic Acid (Niacin)|Никотиновая кислота (ниацин)|Никотин қышқылы (ниацин)|Nikotinik Asit (Niasin)|vitamin b3
+E380|ACIDITY|citric|Triammonium Citrate|Цитрат аммония|Аммоний цитраты|Triamonyum Sitrat|
+E381|ACIDITY|citric|Ammonium Ferric Citrate|Цитрат аммония-железа|Аммоний-темір цитраты|Amonyum Ferrik Sitrat|
+E385|ANTIOXIDANT|edta|Calcium Disodium EDTA|Кальций-динатриевая соль ЭДТА|Кальций динатрий ЭДТА|Kalsiyum Disodyum EDTA|edta
+E400|THICKENER|alginate|Alginic Acid|Альгиновая кислота|Альгин қышқылы|Aljinik Asit|
+E401|THICKENER|alginate|Sodium Alginate|Альгинат натрия|Натрий альгинаты|Sodyum Aljinat|
+E402|THICKENER|alginate|Potassium Alginate|Альгинат калия|Калий альгинаты|Potasyum Aljinat|
+E403|THICKENER|alginate|Ammonium Alginate|Альгинат аммония|Аммоний альгинаты|Amonyum Aljinat|
+E404|THICKENER|alginate|Calcium Alginate|Альгинат кальция|Кальций альгинаты|Kalsiyum Aljinat|!calcium alginate,!альгинат кальция
+E405|THICKENER|alginate|Propylene Glycol Alginate|Пропиленгликольальгинат|Пропиленгликоль альгинаты|Propilen Glikol Aljinat|propane-1,2-diol alginate
+E406|THICKENER|seaweed|Agar|Агар|Агар|Agar|agar-agar,агар-агар
+E407|THICKENER|seaweed|Carrageenan|Каррагинан|Каррагинан|Karragenan|
+E410|THICKENER|plant_gum|Locust Bean Gum (Carob Gum)|Камедь рожкового дерева|Мүйізше ағашының шайыры|Keçiboynuzu Gamı|carob bean gum
+E412|THICKENER|plant_gum|Guar Gum|Гуаровая камедь|Гуар шайыры|Guar Gam|гуар
+E413|THICKENER|plant_gum|Tragacanth|Трагакантовая камедь|Трагакант шайыры|Kitre Zamkı|tragacanth gum
+E414|THICKENER|plant_gum|Gum Arabic (Acacia Gum)|Гуммиарабик|Гуммиарабик|Arap Zamkı (Gam Arabik)|acacia
+E415|THICKENER|xanthan|Xanthan Gum|Ксантановая камедь|Ксантан шайыры|Ksantan Gam|xantham gum,ксантан
+E416|THICKENER|plant_gum|Karaya Gum|Камедь карайи|Карайя шайыры|Karaya Gamı|
+E420|SWEETENER|polyol|Sorbitol|Сорбит|Сорбит|Sorbitol|сорбитол
+E421|SWEETENER|polyol|Mannitol|Маннит|Маннит|Mannitol|маннитол
+E422|SWEETENER|glycerol|Glycerol (Glycerin)|Глицерин|Глицерин|Gliserol (Gliserin)|!glycerol,!glycerin,!glycerine,!глицерин,!gliserin,!gliserol,!glycérine
+E430|EMULSIFIER|polysorbate|Polyoxyethylene (8) Stearate|Полиоксиэтилен (8) стеарат|Полиоксиэтилен (8) стеараты|Polioksietilen (8) Stearat|polyoxyethane (8) stearate
+E431|EMULSIFIER|polysorbate|Polyoxyethylene (40) Stearate|Полиоксиэтилен (40) стеарат|Полиоксиэтилен (40) стеараты|Polioksietilen (40) Stearat|polyoxyethane (40) stearate
+E432|EMULSIFIER|polysorbate|Polysorbate 20|Полисорбат 20|Полисорбат 20|Polisorbat 20|tween 20,!polysorbate 20,!полисорбат 20,!polisorbat 20
+E433|EMULSIFIER|polysorbate|Polysorbate 80|Полисорбат 80|Полисорбат 80|Polisorbat 80|tween 80,!polysorbate 80,!полисорбат 80,!polisorbat 80
+E434|EMULSIFIER|polysorbate|Polysorbate 40|Полисорбат 40|Полисорбат 40|Polisorbat 40|tween 40,!polysorbate 40
+E435|EMULSIFIER|polysorbate|Polysorbate 60|Полисорбат 60|Полисорбат 60|Polisorbat 60|tween 60,!polysorbate 60,!полисорбат 60,!polisorbat 60
+E436|EMULSIFIER|polysorbate|Polysorbate 65|Полисорбат 65|Полисорбат 65|Polisorbat 65|tween 65,!polysorbate 65,!полисорбат 65
+E440a|THICKENER|pectin|Pectin|Пектин|Пектин|Pektin|e440
+E440b|THICKENER|pectin|Amidated Pectin|Амидированный пектин|Амидтелген пектин|Amidlenmiş Pektin|
+E450|EMULSIFIER|polyphosphate|Diphosphates and Polyphosphates|Дифосфаты и полифосфаты|Дифосфаттар мен полифосфаттар|Difosfatlar ve Polifosfatlar|e450a,e450b,e450c,e451,e452,pyrophosphate,sodium and potassium phosphates,дифосфаты,пирофосфат
+E460|THICKENER|cellulose|Cellulose (Microcrystalline, Powdered)|Целлюлоза (микрокристаллическая)|Целлюлоза (микрокристалды)|Selüloz (Mikrokristal, Toz)|microcrystalline cellulose
+E461|THICKENER|cellulose|Methylcellulose|Метилцеллюлоза|Метилцеллюлоза|Metil Selüloz|
+E463|THICKENER|cellulose|Hydroxypropyl Cellulose|Гидроксипропилцеллюлоза|Гидроксипропилцеллюлоза|Hidroksipropil Selüloz|
+E464|THICKENER|cellulose|Hydroxypropyl Methylcellulose|Гидроксипропилметилцеллюлоза|Гидроксипропилметилцеллюлоза|Hidroksipropil Metil Selüloz|hpmc
+E465|THICKENER|cellulose|Ethyl Methylcellulose|Этилметилцеллюлоза|Этилметилцеллюлоза|Etil Metil Selüloz|
+E466|THICKENER|cellulose|Carboxymethyl Cellulose|Карбоксиметилцеллюлоза|Карбоксиметилцеллюлоза|Karboksimetil Selüloz|cmc,cellulose gum,кмц
+E470|EMULSIFIER|fatty_salt|Salts of Fatty Acids|Соли жирных кислот|Май қышқылдарының тұздары|Yağ Asitlerinin Tuzları|e470a,e470b,sodium potassium and calcium salts of fatty acids,!salts of fatty acids,!соли жирных кислот
+E471|EMULSIFIER|monoglyceride|Mono- and Diglycerides of Fatty Acids|Моно- и диглицериды жирных кислот|Май қышқылдарының моно- және диглицеридтері|Yağ Asitlerinin Mono ve Digliseritleri|glyceryl monostearate,!mono and diglycerides,!mono and di glycerides,!mono diglycerides,!monoglycerides,!diglycerides,!моно и диглицериды,!моноглицериды,!диглицериды,!mono ve digliseritler,!mono ve digliseritleri,!mono digliserit,!моно және диглицеридтері,!mono und diglyceride,!mono et diglycérides
+E472|EMULSIFIER|monoglyceride|Esters of Mono- and Diglycerides|Эфиры моно- и диглицеридов жирных кислот|Моно- және диглицеридтердің эфирлері|Mono ve Digliserit Esterleri|e472a,e472b,e472c,e472d,e472e,e472f,!datem,!esters of mono and diglycerides,!эфиры моно и диглицеридов
+E473|EMULSIFIER|fatty_ester|Sucrose Esters of Fatty Acids|Эфиры сахарозы и жирных кислот|Сахароза мен май қышқылдарының эфирлері|Yağ Asitlerinin Sükroz Esterleri|!sucrose esters of fatty acids,!эфиры сахарозы
+E474|EMULSIFIER|fatty_ester|Sucroglycerides|Сахароглицериды|Сахароглицеридтер|Sükrogliseritler|!sucroglycerides
+E475|EMULSIFIER|fatty_ester|Polyglycerol Esters of Fatty Acids|Эфиры полиглицерина и жирных кислот|Полиглицерин мен май қышқылдарының эфирлері|Yağ Asitlerinin Poligliserol Esterleri|!polyglycerol esters of fatty acids,!эфиры полиглицерина
+E476|EMULSIFIER|pgpr|Polyglycerol Polyricinoleate (PGPR)|Полиглицерин полирицинолеат|Полиглицерин полирицинолеаты|Poligliserol Polirisinoleat (PGPR)|!pgpr,!polyglycerol polyricinoleate,!полиглицерин полирицинолеат,!poligliserol polirisinoleat
+E477|EMULSIFIER|fatty_ester|Propylene Glycol Esters of Fatty Acids|Эфиры пропиленгликоля и жирных кислот|Пропиленгликоль мен май қышқылдарының эфирлері|Yağ Asitlerinin Propilen Glikol Esterleri|propane-1,2-diol esters of fatty acids
+E478|EMULSIFIER|fatty_ester|Lactylated Fatty Acid Esters of Glycerol and Propylene Glycol|Лактилированные эфиры глицерина, пропиленгликоля и жирных кислот|Глицерин мен пропиленгликольдің лактилденген эфирлері|Gliserol ve Propilen Glikolün Laktillenmiş Yağ Asidi Esterleri|
+E481|EMULSIFIER|bread_emulsifier|Sodium Stearoyl Lactylate|Стеароиллактилат натрия|Натрий стеароиллактилаты|Sodyum Stearoil Laktilat|ssl,sodium stearoyl-2-lactylate,!sodium stearoyl lactylate,!стеароиллактилат натрия,!sodyum stearoil laktilat
+E482|EMULSIFIER|bread_emulsifier|Calcium Stearoyl Lactylate|Стеароиллактилат кальция|Кальций стеароиллактилаты|Kalsiyum Stearoil Laktilat|calcium stearoyl-2-lactylate,!calcium stearoyl lactylate,!стеароиллактилат кальция
+E483|EMULSIFIER|bread_emulsifier|Stearyl Tartrate|Стеарилтартрат|Стеарилтартрат|Stearil Tartarat|
+E491|EMULSIFIER|sorbitan|Sorbitan Monostearate|Сорбитанмоностеарат|Сорбитан моностеараты|Sorbitan Monostearat|span 60,!sorbitan monostearate,!сорбитанмоностеарат,!sorbitan monostearat
+E492|EMULSIFIER|sorbitan|Sorbitan Tristearate|Сорбитантристеарат|Сорбитан тристеараты|Sorbitan Tristearat|span 65,!sorbitan tristearate,!сорбитантристеарат
+E493|EMULSIFIER|sorbitan|Sorbitan Monolaurate|Сорбитанмонолаурат|Сорбитан монолаураты|Sorbitan Monolaurat|span 20
+E494|EMULSIFIER|sorbitan|Sorbitan Mono-oleate|Сорбитанмоноолеат|Сорбитан моноолеаты|Sorbitan Monooleat|span 80
+E495|EMULSIFIER|sorbitan|Sorbitan Monopalmitate|Сорбитанмонопальмитат|Сорбитан монопальмитаты|Sorbitan Monopalmitat|span 40
+E500|MINERAL|raising|Sodium Carbonates (Baking Soda)|Карбонаты натрия (сода)|Натрий карбонаттары (сода)|Sodyum Karbonatlar (Karbonat)|sodium bicarbonate,sodium carbonate,гидрокарбонат натрия,пищевая сода,ас содасы,kabartma tozu
+E501|MINERAL|raising|Potassium Carbonates|Карбонаты калия (поташ)|Калий карбонаттары|Potasyum Karbonatlar|potassium bicarbonate,potassium carbonate
+E503|MINERAL|raising|Ammonium Carbonates|Карбонаты аммония|Аммоний карбонаттары|Amonyum Karbonatlar|ammonium bicarbonate,ammonium carbonate
+E504|MINERAL|mineral_salt|Magnesium Carbonates|Карбонаты магния|Магний карбонаттары|Magnezyum Karbonatlar|magnesium carbonate
+E507|ACIDITY|acid_generic|Hydrochloric Acid|Соляная кислота|Тұз қышқылы|Hidroklorik Asit|
+E508|MINERAL|mineral_salt|Potassium Chloride|Хлорид калия|Калий хлориді|Potasyum Klorür|
+E509|MINERAL|mineral_salt|Calcium Chloride|Хлорид кальция|Кальций хлориді|Kalsiyum Klorür|
+E510|MINERAL|mineral_salt|Ammonium Chloride|Хлорид аммония|Аммоний хлориді|Amonyum Klorür|
+E513|ACIDITY|acid_generic|Sulphuric Acid|Серная кислота|Күкірт қышқылы|Sülfürik Asit|sulfuric acid
+E514|MINERAL|mineral_salt|Sodium Sulphates|Сульфаты натрия|Натрий сульфаттары|Sodyum Sülfatlar|sodium sulphate,sodium sulfate
+E515|MINERAL|mineral_salt|Potassium Sulphates|Сульфаты калия|Калий сульфаттары|Potasyum Sülfatlar|potassium sulphate,potassium sulfate
+E516|MINERAL|mineral_salt|Calcium Sulphate (Gypsum)|Сульфат кальция (гипс)|Кальций сульфаты (гипс)|Kalsiyum Sülfat (Alçı Taşı)|calcium sulfate
+E518|MINERAL|mineral_salt|Magnesium Sulphate|Сульфат магния|Магний сульфаты|Magnezyum Sülfat|magnesium sulfate,epsom salt
+E524|ACIDITY|alkali|Sodium Hydroxide|Гидроксид натрия|Натрий гидроксиді|Sodyum Hidroksit|caustic soda
+E525|ACIDITY|alkali|Potassium Hydroxide|Гидроксид калия|Калий гидроксиді|Potasyum Hidroksit|
+E526|ACIDITY|alkali|Calcium Hydroxide|Гидроксид кальция|Кальций гидроксиді|Kalsiyum Hidroksit|slaked lime
+E527|ACIDITY|alkali|Ammonium Hydroxide|Гидроксид аммония|Аммоний гидроксиді|Amonyum Hidroksit|
+E528|ACIDITY|alkali|Magnesium Hydroxide|Гидроксид магния|Магний гидроксиді|Magnezyum Hidroksit|
+E529|ACIDITY|alkali|Calcium Oxide|Оксид кальция|Кальций оксиді|Kalsiyum Oksit|quicklime
+E530|ACIDITY|alkali|Magnesium Oxide|Оксид магния|Магний оксиді|Magnezyum Oksit|
+E535|ANTICAKING|ferrocyanide|Sodium Ferrocyanide|Ферроцианид натрия|Натрий ферроцианиді|Sodyum Ferrosiyanür|
+E536|ANTICAKING|ferrocyanide|Potassium Ferrocyanide|Ферроцианид калия|Калий ферроцианиді|Potasyum Ferrosiyanür|
+E540|ANTICAKING|ferrocyanide|Dicalcium Ferrocyanide|Ферроцианид дикальция|Дикальций ферроцианиді|Dikalsiyum Ferrosiyanür|
+E541|MINERAL|raising|Sodium Aluminium Phosphate|Алюмофосфат натрия|Натрий алюмофосфаты|Sodyum Alüminyum Fosfat|
+E542|ANTICAKING|bone|Edible Bone Phosphate (Bone Meal)|Костный фосфат (костная мука)|Сүйек фосфаты (сүйек ұны)|Yenilebilir Kemik Fosfatı (Kemik Unu)|!bone phosphate,!edible bone phosphate,!bone meal,!костный фосфат,!kemik fosfatı
+E544|ANTICAKING|polyphosphate|Calcium Polyphosphates|Полифосфаты кальция|Кальций полифосфаттары|Kalsiyum Polifosfatlar|calcium polyphosphate
+E545|ANTICAKING|polyphosphate|Ammonium Polyphosphates|Полифосфаты аммония|Аммоний полифосфаттары|Amonyum Polifosfatlar|ammonium polyphosphate
+E551|ANTICAKING|silicate|Silicon Dioxide (Silica)|Диоксид кремния|Кремний диоксиді|Silikon Dioksit (Silika)|silica salt
+E552|ANTICAKING|silicate|Calcium Silicate|Силикат кальция|Кальций силикаты|Kalsiyum Silikat|
+E553|ANTICAKING|silicate|Magnesium Silicates (Talc)|Силикаты магния (тальк)|Магний силикаттары (тальк)|Magnezyum Silikatlar (Talk)|e553a,e553b,magnesium trisilicate,talc
+E554|ANTICAKING|silicate|Sodium Aluminium Silicate|Алюмосиликат натрия|Натрий алюмосиликаты|Sodyum Alüminyum Silikat|
+E556|ANTICAKING|silicate|Calcium Aluminium Silicate|Алюмосиликат кальция|Кальций алюмосиликаты|Kalsiyum Alüminyum Silikat|
+E558|ANTICAKING|clay|Bentonite|Бентонит|Бентонит|Bentonit|
+E559|ANTICAKING|clay|Kaolin (Aluminium Silicate)|Каолин (силикат алюминия)|Каолин (алюминий силикаты)|Kaolin (Alüminyum Silikat)|
+E570|OTHER|stearic|Stearic Acid|Стеариновая кислота|Стеарин қышқылы|Stearik Asit|fatty acids,!stearic acid,!стеариновая кислота,!stearik asit
+E572|ANTICAKING|stearic|Magnesium Stearate|Стеарат магния|Магний стеараты|Magnezyum Stearat|!magnesium stearate,!стеарат магния,!magnezyum stearat,!магний стеараты
+E575|ACIDITY|gluconate|Glucono Delta-lactone|Глюконо-дельта-лактон|Глюконо-дельта-лактон|Glukono Delta-lakton|gdl
+E576|ACIDITY|gluconate|Sodium Gluconate|Глюконат натрия|Натрий глюконаты|Sodyum Glukonat|
+E577|ACIDITY|gluconate|Potassium Gluconate|Глюконат калия|Калий глюконаты|Potasyum Glukonat|
+E578|ACIDITY|gluconate|Calcium Gluconate|Глюконат кальция|Кальций глюконаты|Kalsiyum Glukonat|
+E620|FLAVOUR|glutamate|Glutamic Acid|Глутаминовая кислота|Глутамин қышқылы|Glutamik Asit|l-glutamic acid,!glutamic acid,!глутаминовая кислота,!glutamik asit
+E621|FLAVOUR|glutamate|Monosodium Glutamate (MSG)|Глутамат натрия|Натрий глутаматы|Monosodyum Glutamat (MSG)|!msg,!monosodium glutamate,!sodium glutamate,!глутамат натрия,!моноглутамат натрия,!натрий глутаматы,!monosodyum glutamat,!çin tuzu
+E622|FLAVOUR|glutamate|Monopotassium Glutamate|Глутамат калия|Калий глутаматы|Monopotasyum Glutamat|!monopotassium glutamate,!глутамат калия
+E623|FLAVOUR|glutamate|Calcium Glutamate|Глутамат кальция|Кальций глутаматы|Kalsiyum Glutamat|
+E627|FLAVOUR|nucleotide|Disodium Guanylate|Гуанилат натрия|Натрий гуанилаты|Disodyum Guanilat|sodium guanylate,!disodium guanylate,!sodium guanylate,!гуанилат натрия,!disodyum guanilat,!sodyum guanilat
+E631|FLAVOUR|nucleotide|Disodium Inosinate|Инозинат натрия|Натрий инозинаты|Disodyum İnosinat|sodium inosinate,!disodium inosinate,!sodium inosinate,!инозинат натрия,!disodyum inosinat,!sodyum inosinat
+E635|FLAVOUR|nucleotide|Disodium 5'-Ribonucleotides|5'-Рибонуклеотиды натрия|Натрий 5'-рибонуклеотидтері|Disodyum 5'-Ribonükleotitler|!disodium 5 ribonucleotides,!disodium 5 ribonucleotide,!disodium ribonucleotides,!sodium 5 ribonucleotide,!рибонуклеотиды натрия,!5 рибонуклеотиды натрия,!disodyum 5 ribonukleotit
+E636|FLAVOUR|maltol|Maltol|Мальтол|Мальтол|Maltol|
+E637|FLAVOUR|maltol|Ethyl Maltol|Этилмальтол|Этилмальтол|Etil Maltol|
+E900|GLAZING|silicone|Dimethylpolysiloxane|Полидиметилсилоксан|Полидиметилсилоксан|Dimetil Polisiloksan|antifoam
+E901|GLAZING|beeswax|Beeswax|Пчелиный воск|Ара балауызы|Balmumu|
+E903|GLAZING|plant_wax|Carnauba Wax|Карнаубский воск|Карнауба балауызы|Karnauba Mumu|
+E904|GLAZING|shellac|Shellac|Шеллак|Шеллак|Şellak|!shellac,!confectioners glaze,!шеллак,!şellak,!schellack,!gomalak
+E905|GLAZING|mineral_wax|Mineral Hydrocarbons|Минеральные углеводороды (вазелин, парафин)|Минералды көмірсутектер|Mineral Hidrokarbonlar|paraffin,vaseline,mineral oil
+E907|GLAZING|mineral_wax|Refined Microcrystalline Wax|Микрокристаллический воск|Микрокристалды балауыз|Rafine Mikrokristal Mum|
+E920|FLOUR|cysteine|L-Cysteine|L-цистеин|L-цистеин|L-Sistein|l-cysteine hydrochloride,!l cysteine,!cysteine,!l cystein,!цистеин,!l цистеин,!l sistein,!sistein
+E924|FLOUR|flour|Potassium Bromate|Бромат калия|Калий броматы|Potasyum Bromat|
+E925|FLOUR|flour|Chlorine|Хлор|Хлор|Klor|
+E926|FLOUR|flour|Chlorine Dioxide|Диоксид хлора|Хлор диоксиді|Klor Dioksit|
+E927|FLOUR|flour|Azodicarbonamide|Азодикарбонамид|Азодикарбонамид|Azodikarbonamid|e927a

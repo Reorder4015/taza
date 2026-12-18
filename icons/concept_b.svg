@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512" role="img" aria-label="Script checkmark">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#17946A"/><stop offset="1" stop-color="#0B5A43"/></linearGradient></defs>
+  <rect x="18" y="18" width="72" height="72" rx="16.5" fill="url(#b)"/>
+  <g>
+    <path d="M68.28,53.77 C70.06,50.07 73.47,49.65 76.17,52.63 L81.56,59.30 C82.70,61.01 81.85,62.29 79.86,62.29 L57.56,62.29" fill="none" stroke="#FFFFFF" stroke-width="5.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M61.54,40.56 L58.42,58.66 C57.56,63.71 55.01,66.83 51.46,66.83 C47.91,66.83 46.35,63.71 47.20,58.66 L49.04,47.66" fill="none" stroke="#FFFFFF" stroke-width="5.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M43.79,40.56 L34.99,67.54 L26.47,59.45" fill="none" stroke="#FFFFFF" stroke-width="5.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,1714 @@
+{
+ "entries": [
+  {
+   "code": "E441",
+   "codes": [
+    "E441"
+   ],
+   "id": "gelatin",
+   "name": "Gelatin",
+   "aliases": [
+    "gelatin",
+    "gelatine",
+    "gélatine",
+    "gelatina",
+    "желатин",
+    "jelatin"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "LIKELY_HARAM",
+    "shafii": "LIKELY_HARAM",
+    "maliki": "LIKELY_HARAM",
+    "hanbali": "LIKELY_HARAM"
+   },
+   "condition_note": "Usually made from pig or cattle skin and bones. Halal only if it comes from fish or from animals slaughtered by Islamic rules. Haram if it comes from pigs.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Желатин",
+     "condition_note": "Обычно делают из кожи и костей свиней или коров. Халяль только из рыбы или из животных, забитых по исламским правилам. Харам, если из свиней.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Желатин",
+     "condition_note": "Әдетте шошқа немесе сиыр терісі мен сүйегінен жасалады. Балықтан немесе ислам шарттарымен сойылған малдан алынса ғана халал. Шошқадан алынса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Jelatin",
+     "condition_note": "Genellikle domuz veya sığır derisi ve kemiğinden yapılır. Yalnızca balıktan veya İslami usulle kesilmiş hayvandan ise helaldir. Domuzdan ise haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "pork",
+   "name": "Pork",
+   "aliases": [
+    "pig",
+    "ham",
+    "pork",
+    "bacon",
+    "smoked ham",
+    "cooked ham",
+    "cured ham",
+    "pork fat",
+    "pig fat",
+    "prosciutto",
+    "pancetta",
+    "chorizo",
+    "свинин",
+    "свиной",
+    "свиная",
+    "свиного",
+    "свиные",
+    "свиное",
+    "свиных",
+    "свиньи",
+    "свиней",
+    "pigs",
+    "pig pancreas",
+    "бекон",
+    "шошқа",
+    "domuz",
+    "schwein",
+    "porc",
+    "cerdo",
+    "jambon de porc"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "HARAM",
+    "maliki": "HARAM",
+    "hanbali": "HARAM"
+   },
+   "condition_note": "Comes from pigs. Haram in all four schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Свинина",
+     "condition_note": "Получают из свиней. Харам во всех четырёх мазхабах.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Шошқа еті",
+     "condition_note": "Шошқадан алынады. Төрт мәзһабтың бәрінде харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Domuz Eti",
+     "condition_note": "Domuzdan elde edilir. Dört mezhepte de haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "lard",
+   "name": "Lard (Pork Fat)",
+   "aliases": [
+    "shortening pork",
+    "lard",
+    "pork lard",
+    "лярд",
+    "смалец",
+    "свиное сало",
+    "свиной жир",
+    "шпик",
+    "шошқа майы",
+    "domuz yağı",
+    "schmalz",
+    "saindoux"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "HARAM",
+    "maliki": "HARAM",
+    "hanbali": "HARAM"
+   },
+   "condition_note": "Comes from pigs. Haram in all four schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Лярд (свиное сало)",
+     "condition_note": "Получают из свиней. Харам во всех четырёх мазхабах.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Шошқа майы (лярд)",
+     "condition_note": "Шошқадан алынады. Төрт мәзһабтың бәрінде харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Domuz Yağı",
+     "condition_note": "Domuzdan elde edilir. Dört mezhepte de haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "pork_gelatin",
+   "name": "Pork Gelatin",
+   "aliases": [
+    "pork gelatin",
+    "pork gelatine",
+    "pig gelatin",
+    "gelatin pork",
+    "gelatine pork",
+    "свиной желатин",
+    "желатин свиной",
+    "шошқа желатині",
+    "domuz jelatini",
+    "schweinegelatine"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "HARAM",
+    "maliki": "HARAM",
+    "hanbali": "HARAM"
+   },
+   "condition_note": "Comes from pigs. Haram in all four schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Свиной желатин",
+     "condition_note": "Получают из свиней. Харам во всех четырёх мазхабах.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Шошқа желатині",
+     "condition_note": "Шошқадан алынады. Төрт мәзһабтың бәрінде харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Domuz Jelatini",
+     "condition_note": "Domuzdan elde edilir. Dört mezhepte de haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "beef_gelatin",
+   "name": "Beef Gelatin",
+   "aliases": [
+    "bovine gelatin",
+    "beef gelatin",
+    "beef gelatine",
+    "gelatin beef",
+    "gelatine beef",
+    "говяжий желатин",
+    "желатин говяжий",
+    "сиыр желатині",
+    "sığır jelatini",
+    "rindergelatine"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "Halal only if the animal was slaughtered by Islamic rules. Look for a halal certificate. Haram if the animal wasn't slaughtered by Islamic rules.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Говяжий желатин",
+     "condition_note": "Халяль, только если животное забито по исламским правилам. Ищите сертификат халяль. Харам, если животное забито не по исламским правилам.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Сиыр желатині",
+     "condition_note": "Мал ислам шарттарымен сойылған жағдайда ғана халал. Халал сертификатын іздеңіз. Мал исламдық тәртіппен союлмаса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Sığır Jelatini",
+     "condition_note": "Yalnızca hayvan İslami usulle kesilmişse helaldir. Helal sertifikası arayın. Hayvan İslami usule göre kesilmediyse haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "fish_gelatin",
+   "name": "Fish Gelatin",
+   "aliases": [
+    "fish gelatin",
+    "fish gelatine",
+    "gelatin fish",
+    "gelatine fish",
+    "рыбный желатин",
+    "желатин рыбный",
+    "балық желатині",
+    "balık jelatini"
+   ],
+   "category": "SEAFOOD",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Fish is halal in all four schools. It doesn't need Islamic slaughter.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Рыбный желатин",
+     "condition_note": "Рыба халяльна во всех четырёх мазхабах. Забой по исламским правилам не требуется.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Балық желатині",
+     "condition_note": "Балық төрт мәзһабтың бәрінде халал. Ислам шартымен сою талап етілмейді.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Balık Jelatini",
+     "condition_note": "Balık dört mezhepte de helaldir. İslami kesim gerektirmez.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "animal_fat",
+   "name": "Animal Fat (Tallow, Suet)",
+   "aliases": [
+    "shortening",
+    "animal fat",
+    "animal fats",
+    "beef fat",
+    "beef tallow",
+    "tallow",
+    "suet",
+    "животный жир",
+    "животные жиры",
+    "жир животный",
+    "говяжий жир",
+    "сало",
+    "жануар майы",
+    "hayvansal yağ",
+    "sığır yağı",
+    "don yağı",
+    "iç yağı"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "Depends on the animal and how it was slaughtered. Haram if it comes from pigs.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Животный жир",
+     "condition_note": "Зависит от животного и способа забоя. Харам, если жир свиной.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Жануар майы",
+     "condition_note": "Малдың түріне және қалай сойылғанына байланысты. Шошқадан алынса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Hayvansal Yağ",
+     "condition_note": "Hayvanın türüne ve kesimine bağlıdır. Domuzdan ise haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "meat",
+   "name": "Meat (Beef, Lamb, Chicken)",
+   "aliases": [
+    "veal",
+    "turkey",
+    "beef",
+    "chicken",
+    "lamb",
+    "mutton",
+    "meat",
+    "turkey meat",
+    "beef bacon",
+    "turkey bacon",
+    "turkey ham",
+    "beef ham",
+    "говяжий бекон",
+    "ветчин",
+    "turkey breast",
+    "beef broth",
+    "chicken broth",
+    "chicken fat",
+    "говядин",
+    "говяж",
+    "баранин",
+    "курин",
+    "куриц",
+    "мясо",
+    "мяса",
+    "мясной",
+    "мясная",
+    "индейк",
+    "сиыр еті",
+    "қой еті",
+    "тауық еті",
+    "sığır eti",
+    "dana eti",
+    "tavuk eti",
+    "kuzu eti",
+    "hindi eti",
+    "rindfleisch",
+    "viande",
+    "carne"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Halal only if the animal was slaughtered by Islamic rules. Look for a halal certificate. Haram if the animal wasn't slaughtered by Islamic rules.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Мясо (говядина, баранина, курица)",
+     "condition_note": "Халяль, только если животное забито по исламским правилам. Ищите сертификат халяль. Харам, если животное забито не по исламским правилам.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Ет (сиыр, қой, тауық)",
+     "condition_note": "Мал ислам шарттарымен сойылған жағдайда ғана халал. Халал сертификатын іздеңіз. Мал исламдық тәртіппен союлмаса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Et (Sığır, Kuzu, Tavuk)",
+     "condition_note": "Yalnızca hayvan İslami usulle kesilmişse helaldir. Helal sertifikası arayın. Hayvan İslami usule göre kesilmediyse haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "horse",
+   "name": "Horse Meat (Kazy)",
+   "aliases": [
+    "kazy",
+    "shuzhuk",
+    "horse meat",
+    "horsemeat",
+    "конин",
+    "жылқы еті",
+    "қазы",
+    "at eti"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "HALAL",
+    "maliki": "MUSHBOOH",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Halal if slaughtered by Islamic rules. Al-Azhar in Egypt (its Islamic Research Academy) ruled that horse meat and horse milk are halal, in answer to the embassy of Kazakhstan. The Spiritual Administration of Muslims of Kazakhstan (QMDB) also permits horse meat and kumis. In the Hanafi school, Abu Hanifa disliked it, while Abu Yusuf and Muhammad allowed it. The Shafi'i and Hanbali schools allow it. Maliki scholars differ, and their main view forbids it.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Конина (казы)",
+     "condition_note": "Халяль, если забой был по исламским правилам. Аль-Азхар в Египте (Академия исламских исследований) в ответе посольству Казахстана признал конину и кобылье молоко халяльными. Духовное управление мусульман Казахстана (ДУМК) тоже разрешает конину и кумыс. В ханафитском мазхабе Абу Ханифа считал конину нежелательной, а Абу Юсуф и Мухаммад её разрешали. Шафиитский и ханбалитский мазхабы её разрешают. У маликитов мнения расходятся, и основное из них запрещает.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Жылқы еті (қазы)",
+     "condition_note": "Ислам шартымен сойылса, халал. Мысырдағы Әл-Азхар (Ислам зерттеулері академиясы) Қазақстан елшілігіне берген жауабында жылқы еті мен сүтін халал деп таныды. Қазақстан мұсылмандары діни басқармасы (ҚМДБ) да жылқы еті мен қымызға рұқсат етеді. Ханафи мәзһабында Әбу Ханифа мәкрүһ деген, ал Әбу Юсуф пен Мұхаммед рұқсат еткен. Шафиғи мен ханбали мәзһабтары рұқсат етеді. Мәлики ғалымдарының пікірі әртүрлі, негізгі пікір бойынша харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "At Eti",
+     "condition_note": "İslami usulle kesilirse helaldir. Mısır'daki el-Ezher (İslam Araştırmaları Akademisi), Kazakistan Büyükelçiliğine verdiği cevapta at etini ve sütünü helal saymıştır. Kazakistan Müslümanları Dini İdaresi (QMDB) de at etine ve kımıza izin verir. Hanefi mezhebinde Ebu Hanife mekruh görmüş, Ebu Yusuf ve Muhammed caiz saymıştır. Şafii ve Hanbeli mezhepleri caiz görür. Maliki âlimleri ihtilaf etmiştir, ana görüşe göre haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "blood",
+   "name": "Blood and Blood Plasma",
+   "aliases": [
+    "blood",
+    "blood plasma",
+    "plasma protein",
+    "кровь",
+    "крови",
+    "плазма крови",
+    "гемоглобин",
+    "қан плазмасы",
+    "kan plazması"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "HARAM",
+    "maliki": "HARAM",
+    "hanbali": "HARAM"
+   },
+   "condition_note": "Flowing blood and products made from it are haram in all four schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Кровь и плазма крови",
+     "condition_note": "Пролитая кровь и продукты из неё харам во всех четырёх мазхабах.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Қан және қан плазмасы",
+     "condition_note": "Аққан қан және одан жасалған өнімдер төрт мәзһабтың бәрінде харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Kan ve Kan Plazması",
+     "condition_note": "Akan kan ve ondan yapılan ürünler dört mezhepte de haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "collagen",
+   "name": "Collagen",
+   "aliases": [
+    "collagen",
+    "коллаген",
+    "kolajen",
+    "kollajen"
+   ],
+   "category": "ANIMAL",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "Made from animal skin and bones. Fish collagen is halal. Cattle collagen needs halal slaughter. Pig collagen is haram.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Коллаген",
+     "condition_note": "Делают из кожи и костей животных. Рыбный коллаген халяль. Говяжий требует халяльного забоя. Свиной харам.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Коллаген",
+     "condition_note": "Жануар терісі мен сүйегінен жасалады. Балық коллагені халал. Сиырдікі халал сойылуы керек. Шошқанікі харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Kolajen",
+     "condition_note": "Hayvan derisi ve kemiğinden yapılır. Balık kolajeni helaldir. Sığır kolajeni helal kesim gerektirir. Domuz kolajeni haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "alcohol",
+   "name": "Alcohol (Ethanol)",
+   "aliases": [
+    "ethyl alcohol",
+    "alcohol",
+    "ethanol",
+    "спирт",
+    "спирта",
+    "этиловый спирт",
+    "спирт этиловый",
+    "этанол",
+    "алкогол",
+    "alkol",
+    "etanol",
+    "etil alkol",
+    "alkohol",
+    "ethylalkohol",
+    "alcool",
+    "спирті"
+   ],
+   "category": "ALCOHOL",
+   "status": {
+    "hanafi": "LIKELY_HARAM",
+    "shafii": "HARAM",
+    "maliki": "HARAM",
+    "hanbali": "HARAM"
+   },
+   "condition_note": "Added alcohol is haram in the Shafi'i, Maliki and Hanbali schools. Some Hanafi scholars tolerate a trace of alcohol that isn't made from grapes or dates and doesn't intoxicate, but most count it as haram too, so it is marked most likely haram there.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Спирт (этанол)",
+     "condition_note": "Добавленный спирт харам в шафиитском, маликитском и ханбалитском мазхабах. Часть ханафитских учёных допускает следы спирта не из винограда или фиников, если он не опьяняет, но большинство тоже считает его харамом, поэтому там отмечено «скорее харам».",
+     "description": ""
+    },
+    "kk": {
+     "name": "Спирт (этанол)",
+     "condition_note": "Қосылған спирт шафиғи, мәлики және ханбали мәзһабтарында харам. Кейбір ханафи ғалымдары жүзім мен құрмадан алынбаған, мас қылмайтын аз мөлшеріне жол береді, бірақ көпшілігі оны да харам санайды, сондықтан онда «ықтимал харам» деп белгіленген.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Alkol (Etanol)",
+     "condition_note": "Eklenen alkol Şafii, Maliki ve Hanbeli mezheplerinde haramdır. Bazı Hanefi âlimleri üzüm veya hurmadan yapılmayan ve sarhoş etmeyen eser miktara müsaade eder, ama çoğu onu da haram sayar, bu yüzden orada \"muhtemelen haram\" işaretlenmiştir.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "wine",
+   "name": "Wine, Beer and Spirits",
+   "aliases": [
+    "сыра",
+    "арақ",
+    "wine",
+    "red wine",
+    "white wine",
+    "beer",
+    "liqueur",
+    "rum",
+    "brandy",
+    "cognac",
+    "whisky",
+    "whiskey",
+    "vodka",
+    "sherry",
+    "marsala",
+    "вино",
+    "вина",
+    "вином",
+    "пиво",
+    "пива",
+    "ликер",
+    "ром",
+    "коньяк",
+    "виски",
+    "водка",
+    "водки",
+    "шарап",
+    "şarap",
+    "bira",
+    "likör",
+    "konyak",
+    "viski",
+    "votka",
+    "wein",
+    "bier",
+    "vin",
+    "vino"
+   ],
+   "category": "ALCOHOL",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "HARAM",
+    "maliki": "HARAM",
+    "hanbali": "HARAM"
+   },
+   "condition_note": "An alcoholic drink. Haram as an ingredient in all four schools, even if some of the alcohol cooks off.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Вино, пиво и крепкий алкоголь",
+     "condition_note": "Алкогольный напиток. Как ингредиент харам во всех четырёх мазхабах, даже если часть спирта испарилась.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Шарап, сыра және күшті ішімдік",
+     "condition_note": "Алкогольді ішімдік. Спирттің бір бөлігі буланып кетсе де, ингредиент ретінде төрт мәзһабтың бәрінде харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Şarap, Bira ve Sert İçkiler",
+     "condition_note": "Alkollü içecektir. Alkolün bir kısmı pişerken uçsa bile bileşen olarak dört mezhepte de haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "wine_vinegar",
+   "name": "Wine Vinegar",
+   "aliases": [
+    "balsamic",
+    "wine vinegar",
+    "red wine vinegar",
+    "white wine vinegar",
+    "balsamic vinegar",
+    "винный уксус",
+    "уксус винный",
+    "бальзамический уксус",
+    "шарап сірке суы",
+    "şarap sirkesi",
+    "balsamik sirke"
+   ],
+   "category": "ALCOHOL",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "MUSHBOOH",
+    "maliki": "HALAL",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "The Hanafi and Maliki schools accept vinegar made from wine. The Shafi'i and Hanbali schools accept it only if the wine turned to vinegar by itself.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Винный уксус",
+     "condition_note": "Ханафиты и маликиты принимают уксус из вина. Шафииты и ханбалиты принимают его, только если вино превратилось в уксус само.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Шарап сірке суы",
+     "condition_note": "Ханафи мен мәлики мәзһабтары шараптан жасалған сірке суын қабылдайды. Шафиғи мен ханбали мәзһабтары шарап өздігінен сірке суына айналса ғана қабылдайды.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Şarap Sirkesi",
+     "condition_note": "Hanefi ve Maliki mezhepleri şaraptan yapılan sirkeyi kabul eder. Şafii ve Hanbeli mezhepleri yalnızca kendiliğinden sirkeye dönüşmüşse kabul eder.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "vinegar",
+   "name": "Vinegar",
+   "aliases": [
+    "vinegar",
+    "spirit vinegar",
+    "alcohol vinegar",
+    "apple cider vinegar",
+    "cider vinegar",
+    "уксус",
+    "спиртовой уксус",
+    "уксус спиртовой",
+    "сірке суы",
+    "sirke",
+    "alkol sirkesi",
+    "elma sirkesi"
+   ],
+   "category": "OTHER",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Vinegar is halal in all four schools. Check wine vinegar separately.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Уксус",
+     "condition_note": "Уксус халяльный во всех четырёх мазхабах. Винный уксус проверьте отдельно.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Сірке суы",
+     "condition_note": "Сірке суы төрт мәзһабтың бәрінде халал. Шараптан жасалған түрін бөлек тексеріңіз.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Sirke",
+     "condition_note": "Sirke dört mezhepte de helaldir. Şarap sirkesini ayrıca kontrol edin.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "vanilla_extract",
+   "name": "Vanilla Extract",
+   "aliases": [
+    "vanilla extract",
+    "экстракт ванили",
+    "ванильный экстракт",
+    "ваниль сығындысы",
+    "vanilya özütü",
+    "vanilya ekstraktı"
+   ],
+   "category": "ALCOHOL",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "Usually extracted with alcohol. Vanillin and vanilla powder don't have this problem. Haram if the alcohol stays in the product.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Экстракт ванили",
+     "condition_note": "Обычно экстрагируют спиртом. У ванилина и ванильного порошка такой проблемы нет. Харам, если спирт остаётся в продукте.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Ваниль сығындысы",
+     "condition_note": "Әдетте спиртпен алынады. Ванилин мен ваниль ұнтағында мұндай мәселе жоқ. Спирт өнімде қалса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Vanilya Özütü",
+     "condition_note": "Genellikle alkolle elde edilir. Vanilin ve vanilya tozunda bu sorun yoktur. Alkol üründe kalıyorsa haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "whey",
+   "name": "Whey",
+   "aliases": [
+    "whey protein",
+    "whey powder",
+    "whey",
+    "сыворот",
+    "молочная сыворотка",
+    "сүт сарысуы",
+    "сарысу",
+    "peynir altı suyu",
+    "peyniraltı suyu",
+    "molke",
+    "lactosérum",
+    "suero de leche"
+   ],
+   "category": "DAIRY",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "A by-product of cheese or casein. Doubtful because it depends on the enzyme used to curdle the milk. Haram if the milk was curdled with enzymes from pigs.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Молочная сыворотка",
+     "condition_note": "Побочный продукт сыра или казеина. Сомнительно, потому что зависит от фермента, которым сворачивали молоко. Харам, если молоко створожено ферментами свиней.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Сүт сарысуы",
+     "condition_note": "Ірімшік немесе казеин өндірісінің жанама өнімі. Сүтті ұйытқан ферментке байланысты болғандықтан күмәнді. Сүт шошқа ферменттерімен ұйытылса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Peynir Altı Suyu",
+     "condition_note": "Peynir veya kazein üretiminin yan ürünüdür. Sütü mayalayan enzime bağlı olduğu için şüphelidir. Süt domuz enzimleriyle mayalandıysa haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "rennet",
+   "name": "Rennet",
+   "aliases": [
+    "rennet",
+    "animal rennet",
+    "сычужн",
+    "сычужный фермент",
+    "мәйек",
+    "peynir mayası",
+    "hayvansal maya",
+    "présure"
+   ],
+   "category": "ENZYME",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "An enzyme from calf stomach. Halal if the animal was slaughtered by Islamic rules. Abu Hanifa also allowed rennet from cattle that weren't. Haram if it comes from pigs.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Сычужный фермент",
+     "condition_note": "Фермент из желудка телёнка. Халяль, если животное забито по исламским правилам. Абу Ханифа допускал и сычуг от других коров. Харам, если из свиней.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Мәйек ферменті",
+     "condition_note": "Бұзау қарынынан алынатын фермент. Мал ислам шартымен сойылса, халал. Әбу Ханифа басқаша сойылған сиыр мәйегіне де рұқсат еткен. Шошқадан алынса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Peynir Mayası",
+     "condition_note": "Buzağı midesinden elde edilen enzim. Hayvan İslami usulle kesilmişse helaldir. Ebu Hanife böyle kesilmemiş sığırın mayasını da caiz görmüştür. Domuzdan ise haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "microbial_rennet",
+   "name": "Microbial or Vegetable Rennet",
+   "aliases": [
+    "chymosin",
+    "microbial rennet",
+    "vegetable rennet",
+    "vegetarian rennet",
+    "non animal rennet",
+    "microbial enzymes",
+    "микробиальный фермент",
+    "фермент микробного происхождения",
+    "ферменты микробного происхождения",
+    "микробный ренин",
+    "mikrobiyal maya",
+    "mikrobiyal enzim",
+    "mikrobiyal peynir mayası"
+   ],
+   "category": "ENZYME",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Comes from microbes or plants, not from animals.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Микробный или растительный фермент",
+     "condition_note": "Получают из микроорганизмов или растений, не из животных.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Микробтық немесе өсімдік мәйегі",
+     "condition_note": "Жануардан емес, микробтардан немесе өсімдіктен алынады.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Mikrobiyal veya Bitkisel Maya",
+     "condition_note": "Hayvandan değil, mikroorganizma veya bitkiden elde edilir.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "pepsin",
+   "name": "Pepsin",
+   "aliases": [
+    "pepsin",
+    "пепсин"
+   ],
+   "category": "ENZYME",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "A stomach enzyme, most often from pigs. Halal only if it comes from cattle slaughtered by Islamic rules. Haram if it comes from pigs.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Пепсин",
+     "condition_note": "Желудочный фермент, чаще всего свиной. Халяль только от коров, забитых по исламским правилам. Харам, если он от свиней.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Пепсин",
+     "condition_note": "Асқазан ферменті, көбіне шошқадан алынады. Ислам шартымен сойылған сиырдан алынса ғана халал. Шошқадан алынса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Pepsin",
+     "condition_note": "Çoğunlukla domuzdan elde edilen mide enzimi. Yalnızca İslami usulle kesilmiş sığırdan ise helaldir. Domuzdan elde edildiyse haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "enzymes",
+   "name": "Enzymes (Lipase, Trypsin)",
+   "aliases": [
+    "pancreatin",
+    "enzyme",
+    "enzymes",
+    "lipase",
+    "trypsin",
+    "фермент",
+    "ферменты",
+    "ферментный препарат",
+    "липаза",
+    "трипсин",
+    "ферменттер",
+    "enzim",
+    "enzimler",
+    "enzimi",
+    "lipaz"
+   ],
+   "category": "ENZYME",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "Can come from animals, including pigs, or from microbes. The label rarely says which. Haram if they come from pigs.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Ферменты (липаза, трипсин)",
+     "condition_note": "Могут быть из животных, в том числе свиней, или из микроорганизмов. На этикетке источник указывают редко. Харам, если они от свиней.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Ферменттер (липаза, трипсин)",
+     "condition_note": "Жануардан, соның ішінде шошқадан немесе микробтардан алынуы мүмкін. Жапсырмада көзі сирек жазылады. Шошқадан алынса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Enzimler (Lipaz, Tripsin)",
+     "condition_note": "Domuz dahil hayvanlardan veya mikroorganizmalardan elde edilebilir. Etikette kaynağı nadiren yazılır. Domuzdan elde edildiyse haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "cheese",
+   "name": "Cheese",
+   "aliases": [
+    "cheese",
+    "сыр",
+    "сыра",
+    "сыры",
+    "сыром",
+    "ірімшік",
+    "peynir",
+    "peyniri",
+    "käse",
+    "fromage",
+    "queso"
+   ],
+   "category": "DAIRY",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "Halal if made with microbial, vegetable or halal animal rennet. The label often doesn't name the enzyme. Haram if it was made with rennet from pigs.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Сыр",
+     "condition_note": "Халяль, если фермент микробный, растительный или от халяльного животного. Фермент часто не указывают. Харам, если сделан на свином ферменте.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Ірімшік",
+     "condition_note": "Ферменті микробтық, өсімдік тектес немесе халал малдан болса, халал. Фермент көбіне көрсетілмейді. Шошқа ферментімен жасалса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Peynir",
+     "condition_note": "Mikrobiyal, bitkisel veya helal hayvansal mayayla yapılmışsa helaldir. Etikette enzim çoğu zaman yazılmaz. Domuz mayasıyla yapıldıysa haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "casein",
+   "name": "Casein and Caseinates",
+   "aliases": [
+    "casein",
+    "caseinate",
+    "sodium caseinate",
+    "calcium caseinate",
+    "казеин",
+    "kazein"
+   ],
+   "category": "DAIRY",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "A by-product of cheese or casein. Doubtful because it depends on the enzyme used to curdle the milk. Haram if the milk was curdled with enzymes from pigs.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Казеин и казеинаты",
+     "condition_note": "Побочный продукт сыра или казеина. Сомнительно, потому что зависит от фермента, которым сворачивали молоко. Харам, если молоко створожено ферментами свиней.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Казеин және казеинаттар",
+     "condition_note": "Ірімшік немесе казеин өндірісінің жанама өнімі. Сүтті ұйытқан ферментке байланысты болғандықтан күмәнді. Сүт шошқа ферменттерімен ұйытылса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Kazein ve Kazeinatlar",
+     "condition_note": "Peynir veya kazein üretiminin yan ürünüdür. Sütü mayalayan enzime bağlı olduğu için şüphelidir. Süt domuz enzimleriyle mayalandıysa haramdır.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "shrimp",
+   "name": "Shrimp and Prawns",
+   "aliases": [
+    "shrimp",
+    "shrimps",
+    "prawn",
+    "prawns",
+    "кревет",
+    "асшаян",
+    "karides",
+    "garnelen",
+    "crevettes"
+   ],
+   "category": "SEAFOOD",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Hanafi scholars differ on whether shrimp counts as fish, so it is marked doubtful there. Halal in the other three schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Креветки",
+     "condition_note": "Ханафитские учёные расходятся, считать ли креветку рыбой, поэтому там она отмечена как сомнительная. В остальных трёх мазхабах халяль.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Асшаян (креветка)",
+     "condition_note": "Ханафи ғалымдары креветканы балыққа жатқызуда әртүрлі пікірде, сондықтан онда күмәнді деп белгіленген. Қалған үш мәзһабта халал.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Karides",
+     "condition_note": "Hanefi âlimleri karidesin balık sayılıp sayılmadığında ihtilaf etmiştir, bu yüzden orada şüpheli işaretlenmiştir. Diğer üç mezhepte helaldir.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "crab",
+   "name": "Crab",
+   "aliases": [
+    "crab",
+    "crabs",
+    "crab meat",
+    "краб",
+    "краба",
+    "крабы",
+    "крабов",
+    "таңқышаян",
+    "yengeç"
+   ],
+   "category": "SEAFOOD",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "MUSHBOOH",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Haram in the Hanafi school, which allows only fish from the sea. Shafi'i scholars differ because crabs also live on land. Halal in the Maliki and Hanbali schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Краб",
+     "condition_note": "Харам в ханафитском мазхабе: из моря там разрешена только рыба. Шафиитские учёные расходятся, так как краб живёт и на суше. Халяль у маликитов и ханбалитов.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Краб (таңқышаян)",
+     "condition_note": "Ханафи мәзһабында харам, өйткені теңізден тек балыққа рұқсат. Краб құрлықта да өмір сүретіндіктен, шафиғи ғалымдарының пікірі әртүрлі. Мәлики мен ханбали мәзһабтарында халал.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Yengeç",
+     "condition_note": "Denizden yalnızca balığı helal sayan Hanefi mezhebinde haramdır. Yengeç karada da yaşadığı için Şafii âlimleri ihtilaf etmiştir. Maliki ve Hanbeli mezheplerinde helaldir.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "lobster",
+   "name": "Lobster and Crayfish",
+   "aliases": [
+    "раки",
+    "lobster",
+    "lobsters",
+    "crayfish",
+    "langoustine",
+    "омар",
+    "лобстер",
+    "лангуст",
+    "istakoz",
+    "kerevit",
+    "өзен шаян"
+   ],
+   "category": "SEAFOOD",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Haram in the Hanafi school, which allows only fish from the sea. Halal in the other three schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Омар, лангуст и раки",
+     "condition_note": "Харам в ханафитском мазхабе: из моря там разрешена только рыба. В остальных трёх мазхабах халяль.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Омар, лангуст және өзен шаяны",
+     "condition_note": "Ханафи мәзһабында харам, өйткені теңізден тек балыққа рұқсат. Қалған үш мәзһабта халал.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Istakoz ve Kerevit",
+     "condition_note": "Denizden yalnızca balığı helal sayan Hanefi mezhebinde haramdır. Diğer üç mezhepte helaldir.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "squid",
+   "name": "Squid and Octopus",
+   "aliases": [
+    "cuttlefish",
+    "squid",
+    "calamari",
+    "octopus",
+    "кальмар",
+    "осьминог",
+    "каракатиц",
+    "сегізаяқ",
+    "kalamar",
+    "ahtapot",
+    "mürekkep balığı"
+   ],
+   "category": "SEAFOOD",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Haram in the Hanafi school, which allows only fish from the sea. Halal in the other three schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Кальмар и осьминог",
+     "condition_note": "Харам в ханафитском мазхабе: из моря там разрешена только рыба. В остальных трёх мазхабах халяль.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Кальмар және сегізаяқ",
+     "condition_note": "Ханафи мәзһабында харам, өйткені теңізден тек балыққа рұқсат. Қалған үш мәзһабта халал.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Kalamar ve Ahtapot",
+     "condition_note": "Denizden yalnızca balığı helal sayan Hanefi mezhebinde haramdır. Diğer üç mezhepte helaldir.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "mussels",
+   "name": "Mussels, Oysters and Clams",
+   "aliases": [
+    "scallops",
+    "mussel",
+    "mussels",
+    "oyster",
+    "oysters",
+    "oyster extract",
+    "clam",
+    "clams",
+    "scallop",
+    "мидии",
+    "мидия",
+    "мидий",
+    "устриц",
+    "гребешок",
+    "гребешки",
+    "midye",
+    "istiridye"
+   ],
+   "category": "SEAFOOD",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Haram in the Hanafi school, which allows only fish from the sea. Halal in the other three schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Мидии, устрицы и моллюски",
+     "condition_note": "Харам в ханафитском мазхабе: из моря там разрешена только рыба. В остальных трёх мазхабах халяль.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Мидия, устрица және моллюскілер",
+     "condition_note": "Ханафи мәзһабында харам, өйткені теңізден тек балыққа рұқсат. Қалған үш мәзһабта халал.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Midye, İstiridye ve Deniz Tarağı",
+     "condition_note": "Denizden yalnızca balığı helal sayan Hanefi mezhebinde haramdır. Diğer üç mezhepte helaldir.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "shellfish",
+   "name": "Shellfish",
+   "aliases": [
+    "shellfish",
+    "crustacean",
+    "crustaceans",
+    "mollusc",
+    "mollusk",
+    "ракообразн",
+    "моллюск",
+    "шаян тәрізділер",
+    "kabuklu deniz ürün",
+    "kabuklular",
+    "yumuşakça"
+   ],
+   "category": "SEAFOOD",
+   "status": {
+    "hanafi": "HARAM",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Haram in the Hanafi school, which allows only fish from the sea. Halal in the other three schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Ракообразные и моллюски",
+     "condition_note": "Харам в ханафитском мазхабе: из моря там разрешена только рыба. В остальных трёх мазхабах халяль.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Шаян тәрізділер мен моллюскілер",
+     "condition_note": "Ханафи мәзһабында харам, өйткені теңізден тек балыққа рұқсат. Қалған үш мәзһабта халал.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Kabuklu Deniz Ürünleri",
+     "condition_note": "Denizden yalnızca balığı helal sayan Hanefi mezhebinde haramdır. Diğer üç mezhepte helaldir.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "seafood",
+   "name": "Seafood (Unspecified)",
+   "aliases": [
+    "seafood",
+    "морепродукт",
+    "теңіз өнімдері",
+    "deniz ürünleri"
+   ],
+   "category": "SEAFOOD",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Depends on what is inside. The Hanafi school allows only fish, so squid, mussels and crab are not allowed there. Halal in the other three schools.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Морепродукты (без уточнения)",
+     "condition_note": "Зависит от состава. Ханафитский мазхаб разрешает только рыбу, поэтому кальмары, мидии и крабы там запрещены. В остальных трёх мазхабах халяль.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Теңіз өнімдері (нақтыланбаған)",
+     "condition_note": "Құрамына байланысты. Ханафи мәзһабы тек балыққа рұқсат етеді, сондықтан кальмар, мидия және крабқа болмайды. Қалған үш мәзһабта халал.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Deniz Ürünleri (Belirtilmemiş)",
+     "condition_note": "İçeriğine bağlıdır. Hanefi mezhebi yalnızca balığa izin verir, bu yüzden kalamar, midye ve yengeç caiz değildir. Diğer üç mezhepte helaldir.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "fish",
+   "name": "Fish and Fish Oil",
+   "aliases": [
+    "surimi",
+    "crab sticks",
+    "fish",
+    "fish oil",
+    "anchovy",
+    "anchovies",
+    "salmon",
+    "tuna",
+    "рыба",
+    "рыбы",
+    "рыбный",
+    "рыбий жир",
+    "сурими",
+    "крабовые палочки",
+    "анчоус",
+    "балық",
+    "балық майы",
+    "balık",
+    "balık yağı",
+    "hamsi"
+   ],
+   "category": "SEAFOOD",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "Fish is halal in all four schools. It doesn't need Islamic slaughter.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Рыба и рыбий жир",
+     "condition_note": "Рыба халяльна во всех четырёх мазхабах. Забой по исламским правилам не требуется.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Балық және балық майы",
+     "condition_note": "Балық төрт мәзһабтың бәрінде халал. Ислам шартымен сою талап етілмейді.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Balık ve Balık Yağı",
+     "condition_note": "Balık dört mezhepte de helaldir. İslami kesim gerektirmez.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "soy_lecithin",
+   "name": "Soy or Sunflower Lecithin",
+   "aliases": [
+    "soya lecithin",
+    "soy lecithin",
+    "soybean lecithin",
+    "sunflower lecithin",
+    "rapeseed lecithin",
+    "lecithin soy",
+    "lecithin soya",
+    "lecithins soya",
+    "lecithins soy",
+    "lecithin sunflower",
+    "lecithins sunflower",
+    "lecithin from soy",
+    "лецитин соевый",
+    "соевый лецитин",
+    "лецитины соевые",
+    "лецитин подсолнечный",
+    "подсолнечный лецитин",
+    "лецитин подсолнечника",
+    "соя лецитині",
+    "күнбағыс лецитині",
+    "лецитин соя",
+    "soya lesitini",
+    "lesitin soya",
+    "ayçiçek lesitini",
+    "ayçiçeği lesitini",
+    "lesitin ayçiçek",
+    "sojalecithin",
+    "lecithine soja",
+    "lécithine de soja",
+    "emulsifier soya lecithin"
+   ],
+   "category": "EMULSIFIER",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "The label names a plant source, so there is no animal fat concern.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Соевый или подсолнечный лецитин",
+     "condition_note": "На этикетке указан растительный источник, поэтому вопроса о животном жире нет.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Соя немесе күнбағыс лецитині",
+     "condition_note": "Жапсырмада өсімдік көзі көрсетілген, сондықтан жануар майына қатысты күмән жоқ.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Soya veya Ayçiçek Lesitini",
+     "condition_note": "Etikette bitkisel kaynak belirtilmiştir, bu yüzden hayvansal yağ şüphesi yoktur.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "plant_glycerin",
+   "name": "Vegetable Glycerin",
+   "aliases": [
+    "vegetable glycerin",
+    "vegetable glycerine",
+    "vegetable glycerol",
+    "glycerin vegetable",
+    "глицерин растительный",
+    "растительный глицерин",
+    "өсімдік глицерині",
+    "bitkisel gliserin"
+   ],
+   "category": "SWEETENER",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "The label names a plant source, so there is no animal fat concern.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Растительный глицерин",
+     "condition_note": "На этикетке указан растительный источник, поэтому вопроса о животном жире нет.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Өсімдік глицерині",
+     "condition_note": "Жапсырмада өсімдік көзі көрсетілген, сондықтан жануар майына қатысты күмән жоқ.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Bitkisel Gliserin",
+     "condition_note": "Etikette bitkisel kaynak belirtilmiştir, bu yüzden hayvansal yağ şüphesi yoktur.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "plant_monoglyceride",
+   "name": "Mono- and Diglycerides of Vegetable Origin",
+   "aliases": [
+    "vegetable mono and diglycerides",
+    "mono and diglycerides of vegetable origin",
+    "mono and diglycerides of fatty acids of vegetable origin",
+    "mono and diglycerides vegetable",
+    "моно и диглицериды жирных кислот растительного происхождения",
+    "моно и диглицериды растительного происхождения",
+    "растительные моно и диглицериды",
+    "bitkisel mono ve digliserit",
+    "bitkisel kaynaklı mono ve digliserit"
+   ],
+   "category": "EMULSIFIER",
+   "status": {
+    "hanafi": "HALAL",
+    "shafii": "HALAL",
+    "maliki": "HALAL",
+    "hanbali": "HALAL"
+   },
+   "condition_note": "The label names a plant source, so there is no animal fat concern.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Моно- и диглицериды растительного происхождения",
+     "condition_note": "На этикетке указан растительный источник, поэтому вопроса о животном жире нет.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Өсімдік тектес моно- және диглицеридтер",
+     "condition_note": "Жапсырмада өсімдік көзі көрсетілген, сондықтан жануар майына қатысты күмән жоқ.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Bitkisel Kaynaklı Mono ve Digliseritler",
+     "condition_note": "Etikette bitkisel kaynak belirtilmiştir, bu yüzden hayvansal yağ şüphesi yoktur.",
+     "description": ""
+    }
+   }
+  },
+  {
+   "code": null,
+   "codes": [],
+   "id": "brewers_yeast",
+   "name": "Brewer's Yeast",
+   "aliases": [
+    "brewers yeast",
+    "brewer s yeast",
+    "beer yeast",
+    "brewers yeast extract",
+    "пивные дрожжи",
+    "дрожжи пивные",
+    "сыра ашытқысы"
+   ],
+   "category": "OTHER",
+   "status": {
+    "hanafi": "MUSHBOOH",
+    "shafii": "MUSHBOOH",
+    "maliki": "MUSHBOOH",
+    "hanbali": "MUSHBOOH"
+   },
+   "condition_note": "Often a by-product of beer making and can carry alcohol residue. Baker's yeast doesn't have this problem. Haram if it still carries alcohol.",
+   "description": "",
+   "original_text": "",
+   "source": "Taza list, not from the Muslim Consumer Group table",
+   "i18n": {
+    "ru": {
+     "name": "Пивные дрожжи",
+     "condition_note": "Часто побочный продукт пивоварения и может содержать остатки спирта. У пекарских дрожжей такой проблемы нет. Харам, если в нём остался спирт.",
+     "description": ""
+    },
+    "kk": {
+     "name": "Сыра ашытқысы",
+     "condition_note": "Көбіне сыра өндірісінің жанама өнімі, құрамында спирт қалдығы болуы мүмкін. Нан ашытқысында мұндай мәселе жоқ. Ішінде спирт қалса, харам.",
+     "description": ""
+    },
+    "tr": {
+     "name": "Bira Mayası Özü",
+     "condition_note": "Çoğunlukla bira üretiminin yan ürünüdür ve alkol kalıntısı taşıyabilir. Ekmek mayasında bu sorun yoktur. İçinde alkol kaldıysa haramdır.",
+     "description": ""
+    }
+   }
+  }
+ ]
+}

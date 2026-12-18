@@ -1,0 +1,98 @@
+# Phrases that must never trigger a warning. Matched before the keyword list.
+alcohol free
+non alcoholic
+no alcohol
+without alcohol
+0 alcohol
+0 0 alcohol
+sugar alcohol
+sugar alcohols
+cetyl alcohol
+stearyl alcohol
+cetostearyl alcohol
+cetearyl alcohol
+lanolin alcohol
+lanolin alcohols
+wool alcohols
+benzyl alcohol
+phenethyl alcohol
+polyvinyl alcohol
+poly vinyl alcohol
+цетиловый спирт
+спирт цетиловый
+стеариловый спирт
+спирт стеариловый
+цетостеариловый спирт
+спирт цетостеариловый
+бензиловый спирт
+спирт бензиловый
+поливиниловый спирт
+спирт поливиниловый
+спирта поливинилового
+спирта цетилового
+спирта бензилового
+цетил спирті
+стеарил спирті
+цетостеарил спирті
+бензил спирті
+поливинил спирті
+setil alkol
+stearil alkol
+setostearil alkol
+benzil alkol
+polivinil alkol
+porcine free
+non porcine
+not of porcine origin
+безалкогольн*
+без спирта
+без алкоголя
+не содержит спирта
+не содержит алкоголя
+alkolsüz*
+alkol içermez
+şeker alkol*
+спиртсіз*
+алкогольсіз*
+alkoholfrei*
+sans alcool
+gelatin free
+gelatine free
+no gelatin
+vegetable gelatin
+без желатина
+jelatinsiz
+jelatin içermez
+желатинсіз
+pork free
+no pork
+without pork
+contains no pork
+без свинины
+не содержит свинины
+domuz içermez
+domuz eti içermez
+domuz ürünü içermez
+шошқа еті жоқ
+chicken egg*
+куриное яйцо
+куриные яйца
+яйцо куриное
+яйца куриные
+куриных яиц
+яиц куриных
+tavuk yumurta*
+тауық жұмыртқа*
+blood orange*
+кровавый апельсин
+oyster mushroom*
+king oyster mushroom*
+ginger beer
+root beer
+coconut meat
+beef tomato*
+bira mayası
+пекарские дрожжи
+ham şeker
+dulce de leche
+carne vegetal

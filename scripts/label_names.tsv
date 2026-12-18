@@ -1,0 +1,81 @@
+# id|names printed on labels in languages the app has no translation for (trailing * = prefix). Accents don't matter.
+E100|curcumine,kurkumine,curcumina,kurkumina,куркумін
+E101|riboflavine,riboflavina,ryboflawina
+E102|tartrazina,tartrazyna
+E120|carmin,carmín,carminio,karmijn,echtes karmin,koszenila,cochinilla,cochonilha,cocciniglia,košenila,kochenille,кармін
+E140|chlorophylle,chlorophyll*,chlorofil*,chlorofyl*,clorofila,clorofilla,klorofil*
+E150|zuckerkulör,ammoniak zuckerkulör,ammonsulfit zuckerkulör,colorant caramel,colorante caramelo,caramello colorante,barwnik karmel,barwnik karmelowy,colour caramel,colour caramels,caramel e150*,колер сахарный,колер карамельный
+E160a|carotin,beta carotin,carotènes,bêta carotène,carotenos,caroteni,karoteny,betacaroteno,бета каротин,каротин
+E160c|paprikaextrakt,extrait de paprika,extracto de pimentón,ekstrakt z papryki,estratto di paprica
+E162|rouge de betterave,betenrot,betanina,czerwień buraczana
+E163|anthocyane,anthocyanes,antocianos,antociani,antocyjany
+E170|calciumcarbonaat,węglan wapnia,węglany wapnia,uhličitan vápenatý,карбонат кальцію,carbonates de calcium,kalciumkarbonat,kalcium karbonát
+E200|sorbinsäure,acide sorbique,ácido sórbico,acido sorbico,kwas sorbowy
+E202|kaliumsorbat,kaliumsorbaat,sorbate de potassium,sorbato potásico,sorbato di potassio,sorbinian potasu,sorban draselný,сорбат калію
+E211|natriumbenzoat,natriumbenzoaat,benzoate de sodium,benzoato sódico,benzoato di sodio,benzoesan sodu,бензоат натрію
+E220|schwefeldioxid,anhydride sulfureux,dioxyde de soufre,dióxido de azufre,anidride solforosa,dwutlenek siarki,сернистый ангидрид
+E223|natriummetabisulfit,métabisulfite de sodium,metabisulfito sódico,disiarczyn sodu
+E250|natriumnitrit,nitrite de sodium,nitrito sódico,nitrito di sodio,azotyn sodu,фиксатор окраски нитрит натрия
+E252|kaliumnitrat,nitrate de potassium,nitrato potásico,nitrato di potassio,azotan potasu
+E262|natriumacetat*,acétate de sodium,diacétate de sodium,acetato sódico,octan sodu,octany sodu
+E270|milchsäure,melkzuur,acide lactique,ácido láctico,acido lattico,kwas mlekowy,kyselina mléčná,молочна кислота
+E282|calciumpropionat,propionate de calcium,propionato cálcico,propionato di calcio,propionian wapnia
+E290|kohlendioxid,kohlensäure,dioxyde de carbone,gaz carbonique,dióxido de carbono,anidride carbonica,dwutlenek węgla,oxid uhličitý
+E296|äpfelsäure,appelzuur,acide malique,ácido málico,acido malico,kwas jabłkowy,kyselina jablečná,яблучна кислота
+E300|ascorbinsäure,ascorbinezuur,acide ascorbique,ácido ascórbico,acido ascorbico,kwas askorbinowy,kyselina askorbová,аскорбінова кислота
+E304|ascorbylpalmitat,palmitate d ascorbyle,palmitato de ascorbilo,palmitynian askorbylu
+E306|tocopherole,tocophérols,tokoferole,mieszanina tokoferoli,tocoferoles,tocoferoli,extrait riche en tocophérols,stark tocopherolhaltige extrakte,смесь токоферолов,концентрат смеси,токофероли
+E322|lecith*,lecit*,lecyt*,lesit*,letsit*,лецит*,лецет*
+E327|calciumlactat,lactate de calcium,lactato cálcico,mleczan wapnia
+E325|natriumlactat,lactate de sodium,lactato sódico,mleczan sodu
+E330|citronensäure,zitronensäure,citroenzuur,acide citrique,ácido cítrico,acido citrico,acid citric,kwas cytrynowy,kyselina citronová,citromsav,citronsyra,лимонна кислота
+E331|natriumcitrat*,trinatriumcitrat,natriumcitraat,citrate de sodium,citrates de sodium,citrato sódico,citrato di sodio,cytrynian sodu,cytryniany sodu,citronan sodný,trisodium citrate,цитрат натрію
+E333|calciumcitrat*,citrate de calcium,citrates de calcium,citrato cálcico,cytrynian wapnia,cytryniany wapnia
+E334|weinsäure,acide tartrique,ácido tartárico,acido tartarico,kwas winowy
+E336|weinstein,crème de tartre,tartrate de potassium,tartrates de potassium,crémor tártaro,cremor tartaro,kaliumtartrat*
+E338|phosphorsäure,acide phosphorique,ácido fosfórico,acido fosforico,kwas fosforowy
+E339|natriumphosphat*,phosphate de sodium,phosphates de sodium,disodium phosphate,trisodium phosphate,fosfato sódico,fosforany sodu
+E340|kaliumphosphat*,dikaliumphosphat,dipotassium phosphate,tripotassium phosphate,phosphate dipotassique,phosphates de potassium,fosfato dipotásico,fosforany potasu
+E341|calciumphosphat*,tricalciumphosphat,phosphate de calcium,phosphates de calcium,phosphate tricalcique,fosfato cálcico,fosfato tricálcico,fosfato di calcio,fosforan wapnia,fosforany wapnia
+E385|calciumdinatrium edta,calcium dinatrium edta,edta calcique disodique
+E401|natriumalginat,alginate de sodium,alginato sódico,alginato di sodio,alginian sodu
+E407|carrag*,karrag*,karagen*,каррагин*,карраген*,карагін*
+E410|johannisbrotkernmehl,johannesbroodpitmeel,farine de graines de caroube,gomme de caroube,harina de semilla de algarrobo,goma garrofín,farina di semi di carrube,mączka chleba świętojańskiego,guma karobowa,keçiboynuzu zamkı
+E412|guarkernmehl,guarpitmeel,gomme de guar,gomme guar,goma guar,farina di semi di guar,guma guar,камедь гуаровая,камедь гуара,guar gum powder,guar zamkı
+E414|gummi arabicum,gomme arabique,goma arábiga,gomma arabica,guma arabska,arabská guma,arabische gom,гуміарабік
+E415|xanthan,xanthaangom,gomme xanthane,goma xantana,gomma di xantano,gomma xantana,guma ksantanowa,xantanová guma,камедь ксантановая,ксантанова камедь,ksantan zamkı
+E420|sorbit,sorbitol*
+E422|glyzerin,glycerine,glycerol*,glycérol,glicerin*,glicerol*,gliceryna,glycerín,гліцерин
+E440a|pectin*,pektin*,pektyn*,пектин*
+E450|diphosphat*,diphosphates,dinatriumdiphosphat,disodium diphosphate,disodium dihydrogen diphosphate,sodium acid pyrophosphate,diphosphate disodique,difosfato*,difosfat*,difosforan*,пирофосфат натрия,дигидропирофосфат натрия,полифосфаты,sodyum asit pirofosfat,polyphosphat*,pirofosfat*
+E460|zellulose,mikrokristalline cellulose,celuloza,celulosa,cellulosa,целюлоза
+E466|carboxymethylcellulose,carboxy methyl cellulose,natriumcarboxymethylcellulose,carboxyméthylcellulose,karboksymetyloceluloza
+E471|monoglycerid*,diglycerid*,monoglicerid*,diglicerid*,monogliceryd*,digliceryd*,моноглицерид*,диглицерид*,дигліцерид*,digliserid*,digliserit*,monogliserit*
+E475|polyglycerinester*,esters polyglycériques d acides gras,ésteres poliglicéridos de ácidos grasos,estry poliglicerolu
+E476|polyricinol*,polyglycerinpolyricinol*,poliricinol*,polirricinol*,polirisinol*,polirycyn*,polyglycerolpolyricinol*,полирицин*,полиглицеринполирицин*,полірицин*
+E481|natriumstearoyl 2 lactylat,natriumstearoyllactylat,stéaroyl 2 lactylate de sodium,stearoil 2 lactilato sódico,stearoilomleczan sodu,стеароил 2 лактилат натрия
+E482|calciumstearoyl 2 lactylat,stéaroyl 2 lactylate de calcium
+E491|sorbitanmonostearat,monostéarate de sorbitane
+E492|sorbitantristearat,tristéarate de sorbitane,tristearinian sorbitanu
+E500|natriumhydrogencarbonat,natriumcarbonat*,natriumcarbonaat,natriumbicarbonat,natron,sodium hydrogen carbonate,sodium hydrogencarbonate,bicarbonate of soda,bicarbonate de sodium,carbonate de sodium,carbonates de sodium,hidrogenocarbonato sódico,bicarbonato sódico,bicarbonato di sodio,carbonati di sodio,carbonato acido di sodio,węglan sodu,węglany sodu,wodorowęglan sodu,hydrogenuhličitan sodný,uhličitany sodné,uhličitan sodný,гідрокарбонат натрію,натрий двууглекислый,двууглекислый натрий,натрия гидрокарбонат,сода пищевая,sodyum bikarbonat,sodyum hidrojen karbonat
+E501|kaliumcarbonat*,carbonate de potassium,carbonates de potassium,węglan potasu,węglany potasu
+E503|ammoniumcarbonat*,ammoniumhydrogencarbonat,ammoniumbicarbonat,ammonium hydrogen carbonate,ammonium hydrogencarbonate,carbonate d ammonium,carbonates d ammonium,bicarbonate d ammonium,carbonate acide d ammonium,bicarbonato amónico,bicarbonato di ammonio,carbonati d ammonio,węglan amonu,węglany amonu,wodorowęglan amonu,uhličitany amonné,гидрокарбонат аммония,аммония гидрокарбонат,соль углеаммонийная,углеаммонийная соль,аммоний углекислый,amonyum bikarbonat,amonyum hidrojen karbonat
+E509|calciumchlorid,chlorure de calcium,cloruro cálcico,cloruro di calcio,chlorek wapnia
+E524|natriumhydroxid,hydroxyde de sodium,hidróxido sódico,wodorotlenek sodu
+E551|siliciumdioxid,siliciumdioxide,dioxyde de silicium,dióxido de silicio,biossido di silicio,dwutlenek krzemu,silisyum dioksit
+E570|stearinsäure,acide stéarique,ácido esteárico,acido stearico,kwas stearynowy
+E572|magnesiumstearat,stéarate de magnésium,estearato de magnesio,stearato di magnesio,stearynian magnezu
+E621|mononatriumglutamat,natriumglutamat,glutamate monosodique,glutamato monosódico,glutammato monosodico,glutaminian monosodowy,glutaminian sodu,глутамат натрію
+E627|dinatriumguanylat,guanylate disodique,guanilato disódico,guanylan disodowy,гуанилат динатрия,5 гуанилат натрия
+E631|dinatriuminosinat,inosinate disodique,inosinato disódico,inozynian disodowy,инозинат динатрия,5 инозинат натрия
+E635|dinatrium 5 ribonucleotid*,5 ribonucléotide disodique,ribonucléotide disodique
+E901|bienenwachs,bijenwas,cire d abeille,cera de abejas,cera d api,wosk pszczeli,včelí vosk,бджолиний віск,воск пчелиный
+E903|carnaubawachs,carnaubawas,cire de carnauba,cera de carnauba,cera carnauba,wosk carnauba,karnaubský vosk,воск карнаубский,карнауба балауызы,karnauba vaksı
+E904|szelak,šelak,gomme laque,goma laca,gommalacca,шелак
+E920|cystein,l cystéine,cystéine,cisteína,cysteina,l cisteina
+gelatin|speisegelatine,želatina,želatína,żelatyn*,zselatin*
+pork|wieprz*,vepřov*,vepr*,maiale,suino,suina,carne di suino,carne de porco,porcine,varken*,свиняч*,tocino,panceta,jamón
+lard|smalec,smalcu,sádlo,strutto,manteca de cerdo,reuzel
+whey|serwatk*,syrovátk*,molke*,süßmolke*,süssmolke*,lactosérum,petit lait,suero de leche,siero di latte,сироватк*,weipoeder
+rennet|présure,cuajo,caglio,podpuszcz*
+casein|kasein*,caséin*,caseinat*,kazein*,казеин*

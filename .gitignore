@@ -1,0 +1,19 @@
+.toolchain/
+.gradle/
+.kotlin/
+build/
+local.properties
+keystore/
+keystore.properties
+*.apk
+.DS_Store
+.preview/
+__pycache__/
+
+# Holds the source page's own wording, which isn't ours to publish. scripts/scrape.py and scripts/normalize.py make these again.
+data/source_raw.json
+data/enumbers.json
+data/REVIEW_quoted.md
+
+# Notes for the publisher only.
+store/GUIDE.md

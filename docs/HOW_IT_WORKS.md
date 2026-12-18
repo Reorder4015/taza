@@ -1,0 +1,83 @@
+# How Taza works
+
+For people who want to change the code or check the rulings. Package `kz.halalcheck`, Kotlin and Jetpack Compose, one module.
+
+## Change things
+
+| What | Where |
+| --- | --- |
+| Name of the app | `app_name` in `values/strings.xml` |
+| Project page, privacy policy, tips and contact address. Blank ones are hidden | `app/src/main/java/kz/halalcheck/Links.kt` |
+| The AI models the app starts with, prices and provider addresses | `app/src/main/java/kz/halalcheck/ai/ProviderConfig.kt` |
+| Which of a provider's live models are shown, and which one is recommended | `app/src/main/java/kz/halalcheck/ai/ModelList.kt` |
+| AI instructions and reply format | `app/src/main/java/kz/halalcheck/ai/AiPrompt.kt` |
+| App icon | `python3 scripts/build_icons.py d` (any letter from `a` to `d`, previews in `icons/`), then rebuild |
+| E-number names in four languages | `scripts/names.tsv`, then run `normalize.py` |
+| Names printed on labels in other languages | `scripts/label_names.tsv`, then run `normalize.py` |
+| Notes and descriptions | `scripts/notes.tsv`, `scripts/descriptions.tsv`, then run `normalize.py` |
+| Other ingredients and rulings | `scripts/ingredients.tsv`, `scripts/ingredient_notes.tsv`, then run `normalize.py` |
+| Which meats are halal only with Islamic slaughter | `SLAUGHTER` in `scripts/normalize.py`, then run it |
+| The "I am aware" page | `notice_*` in `strings.xml`, layout in `ui/screens/NoticeScreen.kt` |
+| Colors, rows, drop-down | `ui/Theme.kt` and `ui/Components.kt` |
+| Bowl animation while AI checks a photo | `ui/PouringIcon.kt`. It draws the app icon, so a new icon changes it too |
+| Layout on tablets, foldables and phones on their side | `ui/Layout.kt`: two columns from 840 dp, otherwise one column of at most 640 dp |
+| Widgets | `widget/Widgets.kt`. Every size is worked out from the space the widget got, and a label that would not fit is left out |
+| App texts | `app/src/main/res/values*/strings.xml` |
+
+## Data
+
+1. `python3 scripts/scrape.py` downloads the source page and writes `data/source_raw.json`. Run it once before step 2, and again only to refresh the data.
+2. `python3 scripts/normalize.py` writes the copy inside the app (`app/src/main/assets/db.json`), `data/ingredients.json` and `data/REVIEW.md`. It also writes `data/enumbers.json` and `data/REVIEW_quoted.md`, which hold the source page's own wording and therefore stay out of git.
+
+`data/REVIEW.md` lists every judgement call as a checklist.
+
+## How a verdict is made
+
+1. E-numbers and ingredient names are looked up in the bundled database for the chosen madhab. There are four levels: halal, doubtful (mushbooh), most likely haram, and haram. Every doubtful note says when the ingredient would be haram.
+   Most likely haram is for E120, E441 (gelatin), E542 and E904, which the source page lists as "Additives which are ALWAYS of animal origin (HARAAM)" while its table gives conditions, and for plain alcohol in the Hanafi school (haram in the other three).
+2. A haram ingredient always wins, even over a halal label, because a label follows one school and the user may follow another.
+3. Next comes a halal certificate or label, then most likely haram, then doubtful ingredients.
+4. AI reads photos, and the app judges what was read, with the same code as for a barcode. The words printed on the label decide. An E-number the AI gives counts only if the label shows it or the app has no word for that ingredient, because models mix numbers up (soy lecithin came back as E476 instead of E322).
+   For barcodes AI is asked only when the result is still doubtful and a key is set. The database overrules the AI on everything it knows.
+   A photo is also looked up online. The phone reads any barcode in the picture itself; the AI reads the number under it, the product name and the brand. With a barcode, the product's Open Food Facts record is added to what the photo shows. With neither a barcode nor an ingredient list, the app searches Open Food Facts by name and brand, takes a record only if it names every word, and says it was matched by name.
+5. A vegetarian or vegan mark (seen on the photo, or in the Open Food Facts labels) clears doubts that are only about an animal source: rennet, enzymes, whey, cheese, E471 and other fats, calcium carbonate (E170) and other calcium salts, glutamates. L-cysteine needs a vegan mark. A mark does not clear alcohol, solvents, insects, gelatin or meat. The lists are `VEGETARIAN_CLEARS` and `VEGAN_CLEARS` in `scripts/normalize.py`. Dyes stay doubtful because of a possible alcohol solvent (`ALCOHOL_REMAINS`), and the app says that only alcohol is left to check.
+   An ingredient only the AI worries about is cleared the same way when its concern is an animal source. If the AI copies "suitable for vegans" off the package but reports no mark, the app takes the words as the mark.
+   The reply is streamed: a haram or doubtful ingredient shows up as soon as the list has been read, while "looks halal" waits for the whole answer.
+6. The AI also reads the outside of the package: the product name, the words on the front ("pork", "rum and raisin", "with gelatine") and the marks. Words on the package that name a haram or doubtful ingredient count like the ingredient list. When the photo has no ingredient list and the product isn't found online, the AI may name what such products usually contain (gelatin in gummy sweets); that is shown as doubtful, marked as not seen in the photo, and dropped as soon as a real ingredient list is available. A front with nothing worrying on it gives "Could not read", with what was read shown at the top.
+   Medicines, vitamins and supplements go through the same photo check. Their composition counts as the ingredient list, capsule shell included. Where the list only knows a doubtful enzyme (pancreatin), the AI may say that in medicines it comes from pigs, which shows as most likely haram, or haram if the package says so. From the front of the box alone the AI may name what it knows is in that medicine, marked as not seen in the photo. Every finding in a medicine comes with a note not to stop a prescribed medicine and to ask about an alternative. Open Food Facts isn't searched by name for medicines, because it has none.
+7. Meat that is halal in itself (beef, lamb, chicken, horse) stays doubtful on a product until there is a halal label, because the label doesn't say how it was slaughtered.
+8. Only numbers on the source page are in the database. The app used to carry extra numbers of its own (sweeteners such as E951, modified starches, packaging gases and others); they were removed. A number that isn't on the source list is never shown as halal: on a label it counts as doubtful, whatever the AI thinks of it, and a search for it says it isn't on the list.
+
+## Looking on the internet
+
+Runs when the ingredients can't be seen: a photo of the outside of a package that isn't in Open Food Facts, a barcode that isn't there or has no ingredients, or a product name typed in search ("Nutella"), which the first AI reply recognizes as a product.
+
+- The request goes to the provider the user chose, with that provider's own web search: `googleSearch` (Gemini), `web_search` (Claude, OpenAI, Grok). The app visits no page itself.
+- The model answers EXACT (this very product), SIMILAR (same brand, kind and form, or a close one) or NONE, and copies the ingredient list. The app judges that list like any other, so the bundled database overrules the model.
+- Links come only from the sources the provider reports next to the reply, never from the text the model writes (`ai/WebPages.kt`). For Gemini, Google's search suggestions are shown with them, which its terms ask for.
+- Some keys can't search. Google doesn't include search in the free tier. Then the same question goes out without the search tool, and the answer is shown as "From what AI remembers". Such an answer is never green and never "haram" without doubt: at best it says that nothing haram is known but that it isn't confirmed, and there is a button to search the web by hand. A bare barcode is never answered from memory.
+- A halal certificate on a web page doesn't count for the package in the shopper's hand.
+
+## The list of AI models
+
+With a key, the app asks the provider which models it offers: when the key is saved, when the AI settings are opened (at most once an hour) and before a photo check (at most once a day). The request is free. Models that can't read photos or answer in text, special editions, dated copies and retired models are left out.
+
+No provider says which model is best at reading labels, so the recommendation is a rule: the newest finished model of the quick, cheap line (Flash-Lite, Haiku, Luna; for Grok, which has no such line, the cheapest one). Someone who never picked a model moves to the new recommendation by themselves. A picked model stays until the provider drops it.
+
+## When the AI service says no
+
+- Overloaded or down (5xx): the app asks again after 1 and 3 seconds, the last time without the enforced reply format, then gives up.
+- Request refused (4xx that isn't about the key, the quota or the model): it asks once more without the enforced reply format (`responseSchema`, `json_schema`) and describes the format in the instructions instead. Providers refuse formats they find too complex and don't publish the limit, so keep the schemas in `AiPrompt.kt` small. If that is refused too, the app leaves the amount of thinking to the model, because a model from the live list may not take the setting. The parser checks the reply either way, and fills small gaps with the careful answer.
+- The error screen shows the provider's own status and message, with the key taken out. "Test" in the AI settings only loads the list of models, so a key can pass there and the photo check can still be refused.
+
+## Asking AI from search
+
+When the typed word isn't a name on the list (a number never qualifies) and an AI key is set, search offers "Ask AI": a button when nothing is found, a row under the results otherwise. The model says what the word is, its English name, the wider group it belongs to ("shellfish" for abalone), its E-number, a ruling for the user's madhab, and when it would be haram. The list still decides wherever it can: if the English name, the group or a fitting E-number is on the list, the list's ruling is shown, with "AI says this belongs to ...". Only otherwise is the model's own ruling shown, marked as an AI answer. An E-number that isn't on the list stays doubtful. Answers are kept until the app closes, so asking again costs nothing.
+
+If the word is the name of a ready product, there is no single ruling, and the app looks its ingredients up instead.
+
+## Tests
+
+`app/src/test` covers search and its speed, label reading in four languages, verdicts, the AI request and reply formats, the model lists, web answers and error messages.
+
+`app/proguard-rules.pro` matters: without those two rules the release build crashes on the barcode screen and mixes up the widgets. Always test the release build, not just debug.

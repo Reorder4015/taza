@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512" role="img" aria-label="Eight-point star">
+  <defs><linearGradient id="c" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#0C5A43"/><stop offset="1" stop-color="#06352A"/></linearGradient></defs>
+  <rect x="18" y="18" width="72" height="72" rx="16.5" fill="url(#c)"/>
+  <g>
+    <path d="M54.00,24.50 L62.64,33.14 L74.86,33.14 L74.86,45.36 L83.50,54.00 L74.86,62.64 L74.86,74.86 L62.64,74.86 L54.00,83.50 L45.36,74.86 L33.14,74.86 L33.14,62.64 L24.50,54.00 L33.14,45.36 L33.14,33.14 L45.36,33.14 Z" fill="none" stroke="#E2B94F" stroke-width="4" stroke-linecap="butt" stroke-linejoin="round"/>
+    <path d="M55.91,41.31 A14,14 0 1 0 66.31,59.33 A11.76,11.76 0 1 1 55.91,41.31 Z" fill="#E2B94F"/>
+    <path d="M50.6,52.8 L55.8,58 L65.6,46.2" fill="none" stroke="#E2B94F" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
