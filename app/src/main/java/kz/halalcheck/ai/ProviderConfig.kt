@@ -60,6 +60,11 @@ enum class Provider(
     val others: List<AiModel> = emptyList(),
     /** Tried in this order until the key is allowed to use one. */
     val searches: List<WebSearch> = listOf(WebSearch.MODEL),
+    /**
+     * Who takes over when the chosen model is overloaded or used up, in this order. Only for a provider that has several
+     * models in its free tier: nobody should pay for a model they didn't choose.
+     */
+    private val backups: List<AiModel> = emptyList(),
 ) {
     GEMINI(
         label = "Google Gemini",
@@ -77,6 +82,12 @@ enum class Provider(
             AiModel("gemini-4-neon", "Gemini 4 Neon", Strength.STRONGEST, Price.FEW_CENTS, effort = "LOW"),
         ),
         searches = WebSearch.entries,
+        // Each has its own load and its own free limit. 3.1 is served until 7 May 2027, aistudio.google.com/docs/deprecations.
+        backups = listOf(
+            AiModel("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", Strength.FASTEST, Price.FREE_TIER),
+            AiModel("gemini-3.1-flash-lite", "Gemini 3.1 Flash-Lite", Strength.FASTEST, Price.FREE_TIER),
+            AiModel("gemini-4-hydrogen", "Gemini 4 Hydrogen", Strength.BALANCED, Price.FREE_TIER, effort = "LOW"),
+        ),
     ),
     CLAUDE(
         label = "Anthropic Claude",
@@ -116,6 +127,7 @@ enum class Provider(
     );
 
     val recommendedModel get() = models.first()
+    fun backupsFor(model: AiModel) = backups.filter { it.id != model.id }
     fun known(id: String) = (models + others).firstOrNull { it.id == id }
 
     companion object {

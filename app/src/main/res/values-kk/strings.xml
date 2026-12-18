@@ -216,6 +216,10 @@
     <string name="web_nothing_text">ЖИ бұл өнімнің құрамын таба алмады. Құрамын немесе штрихкодын суретке түсіріңіз.</string>
     <string name="search_failed_title">Интернеттен іздеу іске аспады</string>
     <string name="search_failed_text">%s іздеуге рұқсат бермеді немесе жауап қатпады, сондықтан сайттар тексерілген жоқ.</string>
+    <string name="search_unread_title">Табылды, бірақ әлі тексерілмеді</string>
+    <string name="search_unread_text">Іздеу сәтті өтті, бірақ %s жүктемесі көп болып, табылғанды тексере алмады. Бір минуттан кейін «ЖИ-мен тереңірек іздеу» түймесін қайта басыңыз. Табылған нәрсе сақталды, қайта іздеудің қажеті жоқ.</string>
+    <string name="found_pages">Іздеу тапқан беттер</string>
+    <string name="found_pages_note">ЖИ оларды әлі тексерген жоқ. Ашып, құрамын өзіңіз оқи аласыз.</string>
     <string name="search_web">Интернеттен өзіңіз іздеу</string>
     <string name="search_web_word">құрамы</string>
     <string name="models_live">%1$s кілтіңізге беретін модельдер, жаңалары жоғарыда. Жаңартылды: %2$s.</string>

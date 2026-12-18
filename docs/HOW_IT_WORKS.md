@@ -62,6 +62,10 @@ It takes two requests, because a model that has to search, judge and fill in a f
 1. **Look up** (`AiClient.research`). A plain question with a plain answer, the way a person would ask an AI: the product's name and the word "ingredients". The provider's own web search does the work: `googleSearch` (Gemini), `web_search` (Claude, OpenAI, Grok). The app visits no page itself. If no page has the very product, the closest one will do, and the answer says so.
 2. **Judge** (`AiClient.judgeFindings`). The findings go back without search, and come out as EXACT (this very product), SIMILAR (a close one, or this kind of product in general) or NONE, with the ingredient list. The app judges that list like any other, so the bundled database overrules the model.
 
+If the second step fails, the first one isn't lost. The app shows the pages it found, says that nobody has judged them yet, and the next press of the button repeats only the second step.
+
+Google's free models are overloaded now and then (`503 UNAVAILABLE`), each on its own. So the app gives the chosen model a second try, then asks the other free ones (`backups` in `ai/ProviderConfig.kt`), and the answer names the model that gave it. This goes for photos too. Other providers have no free models, so there the app only tries the chosen one again.
+
 Google refuses its search to keys without billing on the models the app offers. Two other Google models may search with a free key, so for Gemini the app goes down this list until one is allowed (`WebSearch` in `ai/ProviderConfig.kt`, as of 18 December 2026):
 
 | | Free searches a day | |

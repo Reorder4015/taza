@@ -216,6 +216,10 @@
     <string name="web_nothing_text">ИИ не смог узнать состав этого продукта. Сфотографируйте состав или штрихкод.</string>
     <string name="search_failed_title">Поиск в интернете не сработал</string>
     <string name="search_failed_text">%s не разрешил поиск или не ответил, поэтому сайты не проверялись.</string>
+    <string name="search_unread_title">Найдено, но ещё не проверено</string>
+    <string name="search_unread_text">Поиск сработал, но %s был перегружен и не смог проверить найденное. Нажмите «Искать глубже с ИИ» ещё раз через минуту. Найденное сохранено, искать заново не придётся.</string>
+    <string name="found_pages">Страницы, которые нашёл поиск</string>
+    <string name="found_pages_note">ИИ их ещё не проверил. Можно открыть их и прочитать состав самому.</string>
     <string name="search_web">Поискать в интернете самому</string>
     <string name="search_web_word">состав</string>
     <string name="models_live">Это модели, которые %1$s даёт вашему ключу, сначала новые. Обновлено: %2$s.</string>

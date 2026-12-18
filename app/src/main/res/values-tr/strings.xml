@@ -216,6 +216,10 @@
     <string name="web_nothing_text">Yapay zekâ bu ürünün içeriğini bulamadı. İçindekiler listesinin veya barkodun fotoğrafını çekin.</string>
     <string name="search_failed_title">İnternet araması çalışmadı</string>
     <string name="search_failed_text">%s aramaya izin vermedi veya cevap vermedi, bu yüzden hiçbir siteye bakılmadı.</string>
+    <string name="search_unread_title">Bulundu ama henüz kontrol edilmedi</string>
+    <string name="search_unread_text">Arama çalıştı ama %s çok yoğundu ve bulunanları kontrol edemedi. Bir dakika sonra \"Yapay zekâ ile derin ara\" düğmesine tekrar basın. Bulunanlar saklandı, yeniden aramaya gerek yok.</string>
+    <string name="found_pages">Aramanın bulduğu sayfalar</string>
+    <string name="found_pages_note">Yapay zekâ bunları henüz kontrol etmedi. Açıp içindekileri kendiniz okuyabilirsiniz.</string>
     <string name="search_web">Web\'de kendiniz arayın</string>
     <string name="search_web_word">içindekiler</string>
     <string name="models_live">%1$s tarafından anahtarınıza sunulan modeller, en yeniler üstte. Güncelleme: %2$s.</string>

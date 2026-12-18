@@ -386,12 +386,13 @@ private fun SearchNote(state: ScanState.Done) {
         Panel(palette.neutral.container, Modifier.padding(top = 10.dp)) {
             Column(Modifier.padding(18.dp)) {
                 Text(
-                    stringResource(if (problem.error == ScanError.NO_INTERNET) R.string.err_no_internet_title else R.string.search_failed_title),
+                    stringResource(if (problem.error == ScanError.NO_INTERNET) R.string.err_no_internet_title else if (problem.found != null) R.string.search_unread_title else R.string.search_failed_title),
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.neutral.content,
                 )
                 Text(problemText(problem), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = palette.neutral.content)
             }
         }
+        problem.found?.let { Sources(stringResource(R.string.found_pages), "", stringResource(R.string.found_pages_note), it.pages, it.suggestions) }
     }
     if (state.searching == null && (state.searched != null || state.problem != null) && web?.pages.isNullOrEmpty() && doubts?.pages.isNullOrEmpty()) {
         val links = LocalUriHandler.current
@@ -405,7 +406,11 @@ private fun SearchNote(state: ScanState.Done) {
 
 @Composable
 private fun problemText(problem: SearchProblem): String {
-    val text = if (problem.error == ScanError.NO_INTERNET) stringResource(R.string.err_no_internet_text) else stringResource(R.string.search_failed_text, problem.provider.label)
+    val text = when {
+        problem.error == ScanError.NO_INTERNET -> stringResource(R.string.err_no_internet_text)
+        problem.found != null -> stringResource(R.string.search_unread_text, problem.provider.label)
+        else -> stringResource(R.string.search_failed_text, problem.provider.label)
+    }
     return listOfNotNull(text, problem.detail?.let { stringResource(R.string.err_detail, problem.provider.label, it) }).joinToString("\n\n")
 }
 

@@ -217,6 +217,10 @@
     <string name="web_nothing_text">AI couldn\'t find out what this product is made of. Take a photo of the ingredient list or the barcode.</string>
     <string name="search_failed_title">The internet search didn\'t work</string>
     <string name="search_failed_text">%s didn\'t let the app search or didn\'t answer, so no website was checked.</string>
+    <string name="search_unread_title">Found, but not checked yet</string>
+    <string name="search_unread_text">The search worked, but %s was too busy to check what it found. Press \"Search deeper with AI\" again in a minute. The app keeps what it found, so it won\'t have to search again.</string>
+    <string name="found_pages">Pages the search found</string>
+    <string name="found_pages_note">AI hasn\'t checked these yet. You can open them and read the ingredients yourself.</string>
     <string name="search_web">Search the web yourself</string>
     <string name="search_web_word">ingredients</string>
     <string name="models_live">These are the models %1$s offers your key, newest first. Updated %2$s.</string>

@@ -72,6 +72,13 @@ class AiClient(
     @Volatile var waits = 0
         private set
 
+    /** The model that gave the last answer. Not the chosen one if that was overloaded. */
+    @Volatile var answeredBy: AiModel? = null
+        private set
+
+    /** When a model was last found overloaded, by its id. For a while the others are asked first. */
+    private val overloaded = ConcurrentHashMap<String, Long>()
+
     private val http = http.newBuilder()
         .readTimeout(60, TimeUnit.SECONDS)
         .callTimeout(90, TimeUnit.SECONDS)
@@ -103,7 +110,7 @@ class AiClient(
 
     /** Asks about one ingredient the user searched for. Only the typed words are sent. */
     suspend fun askIngredient(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, query: String): AiRuling {
-        val text = complete(provider, model, key, AiPrompt.ingredientSystem(madhab, language), AiPrompt.ingredientSchema, AiPrompt.ingredientRequest(query), null) { }
+        val text = complete(provider, model, key, AiPrompt.ingredientSystem(madhab, language), AiPrompt.ingredientSchema, AiPrompt.ingredientRequest(query), null)
         return try {
             AiPrompt.parseIngredient(text)
         } catch (_: Exception) {
@@ -112,16 +119,53 @@ class AiClient(
     }
 
     /**
-     * Asks once, and again where that can help: an overloaded service gets a little time, and a service that turns the
-     * request down is asked without the enforced reply format, because how complex a format may be is nowhere written down
-     * and can change. Then the format is described in the instructions, and the parser checks what comes back. Without a
-     * [schema] the reply is plain text.
+     * Asks the chosen model, and if that is overloaded or used up, the provider's other free ones. [onText] hears the
+     * reply as it grows. Once it has heard something, nobody else is asked, because the answer would start over.
      */
     private suspend fun complete(
-        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages? = null, onText: (String) -> Unit,
+        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages? = null, onText: ((String) -> Unit)? = null,
+    ): String {
+        var heard = false
+        val listener = onText?.let { tell -> { text: String -> heard = true; tell(text) } }
+        suspend fun ask(chosen: AiModel, pauses: List<Long>, plain: Boolean = false) =
+            insist(provider, chosen, key, system, schema, request, jpeg, web, pauses, plain, listener).also { answeredBy = chosen }
+
+        // A search has other ways to fall back on, so it doesn't wait as long.
+        if (web != null) return ask(model, pauses.take(1))
+        val backups = provider.backupsFor(model)
+        if (backups.isEmpty()) return ask(model, pauses)
+
+        var first: AiException? = null
+        val now = System.nanoTime()
+        val (tired, fresh) = (listOf(model) + backups).partition { candidate -> overloaded[candidate.id]?.let { now - it < TIRED_FOR } == true }
+        for (candidate in fresh + tired) try {
+            return ask(candidate, if (candidate == model && first == null) pauses.take(1) else emptyList())
+        } catch (e: AiException) {
+            if (e.error == AiError.SERVER) overloaded[candidate.id] = System.nanoTime()
+            // What a backup stumbles over, such as being gone, says nothing about the chosen model.
+            val goOn = e.error == AiError.SERVER || e.error == AiError.LIMIT || candidate != model && e.error != AiError.NO_INTERNET && e.error != AiError.INVALID_KEY
+            if (heard || !goOn) throw e
+            if (candidate == model || first == null) first = e
+            if (e.error == AiError.SERVER) waits++
+        }
+        val reason = first ?: AiException(AiError.SERVER)
+        if (reason.error != AiError.SERVER || pauses.isEmpty()) throw reason
+        delay(pauses.last())
+        return try { ask(model, emptyList(), plain = true) } catch (e: AiException) { throw if (e.error == AiError.NO_INTERNET) e else reason }
+    }
+
+    /**
+     * Asks one model, and again where that can help: an overloaded service gets a little time, and a service that turns
+     * the request down is asked without the enforced reply format, because how complex a format may be is nowhere written
+     * down and can change. Then the format is described in the instructions, and the parser checks what comes back. That
+     * is also how a [plain] request starts. Without a [schema] the reply is plain text.
+     */
+    private suspend fun insist(
+        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages?,
+        pauses: List<Long>, plain: Boolean, onText: ((String) -> Unit)?,
     ): String {
         // 0 is the full request, 1 has the format in words only, 2 also leaves the amount of thinking to the model.
-        var level = maxOf(plainer[model.id] ?: 0, if (schema != null) 0 else 1)
+        var level = maxOf(plainer[model.id] ?: 0, if (schema != null && !plain) 0 else 1)
         var rejected = false
         var waited = 0
         while (true) {
@@ -129,19 +173,18 @@ class AiClient(
             try {
                 val instructions = if (schema == null || level == 0) system else system + "\n\n" + AiPrompt.formatInWords(schema)
                 val asked = if (level == 2) model.copy(effort = null) else model
-                val text = askOnce(provider, asked, key, instructions, schema.takeIf { level == 0 }, request, jpeg, web, json = schema != null) { answering = true; onText(it) }
+                val text = askOnce(provider, asked, key, instructions, schema.takeIf { level == 0 }, request, jpeg, web, json = schema != null) { if (onText != null) { answering = true; onText(it) } }
                 if (rejected) { plainer[model.id] = level; onPlainer(model.id, level) }
                 return text
             } catch (e: AiException) {
                 when {
                     // With web search the search itself is the likeliest reason, and the caller has another way then.
                     e.error == AiError.REJECTED && web == null && level < (if (model.effort == null) 1 else 2) -> { level++; rejected = true }
-                    // A search has other ways to fall back on, so it doesn't wait as long.
-                    e.error == AiError.SERVER && !answering && waited < (if (web == null) pauses.size else minOf(1, pauses.size)) -> {
+                    e.error == AiError.SERVER && !answering && waited < pauses.size -> {
                         waits++
                         delay(pauses[waited++])
                         // Some services answer a format they can't handle with a server error.
-                        if (waited == pauses.size) level = maxOf(level, 1)
+                        if (waited > 1 && waited == pauses.size) level = maxOf(level, 1)
                     }
                     else -> throw e
                 }
@@ -179,9 +222,9 @@ class AiClient(
         val pages = WebPages()
         val system = AiPrompt.lookUpSystem(question, search != null)
         val text = when (search) {
-            null -> complete(provider, model, key, system, null, request, null) { }
-            WebSearch.MODEL -> complete(provider, model, key, system, null, request, null, pages) { }
-            WebSearch.OLDER -> complete(provider, Provider.OLDER_SEARCH, key, system, null, request, null, pages) { }
+            null -> complete(provider, model, key, system, null, request, null)
+            WebSearch.MODEL -> complete(provider, model, key, system, null, request, null, pages)
+            WebSearch.OLDER -> complete(provider, Provider.OLDER_SEARCH, key, system, null, request, null, pages)
             WebSearch.LIVE -> searchLive(key, question, system + "\n\n" + AiPrompt.LIVE_RULES, request, pages)
         }
         if (text.isBlank()) throw AiException(AiError.BAD_REPLY)
@@ -190,7 +233,7 @@ class AiClient(
 
     /** The second step: what the [findings] mean for the shopper. */
     suspend fun judgeFindings(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, findings: Findings): WebAnswer {
-        val text = complete(provider, model, key, AiPrompt.webSystem(madhab, language), AiPrompt.webSchema, AiPrompt.notesRequest(request, findings.text), null) { }
+        val text = complete(provider, model, key, AiPrompt.webSystem(madhab, language), AiPrompt.webSchema, AiPrompt.notesRequest(request, findings.text), null)
         return try {
             AiPrompt.parseWeb(text).copy(pages = findings.pages, suggestions = findings.suggestions)
         } catch (_: Exception) {
@@ -200,7 +243,7 @@ class AiClient(
 
     /** The second step for doubtful ingredients. */
     suspend fun judgeDoubts(provider: Provider, model: AiModel, key: String, madhab: Madhab, language: Language, request: String, findings: Findings): DoubtAnswer {
-        val text = complete(provider, model, key, AiPrompt.doubtsJudge(madhab, language), AiPrompt.doubtsSchema, AiPrompt.notesRequest(request, findings.text), null) { }
+        val text = complete(provider, model, key, AiPrompt.doubtsJudge(madhab, language), AiPrompt.doubtsSchema, AiPrompt.notesRequest(request, findings.text), null)
         return try {
             AiPrompt.parseDoubts(text).copy(pages = findings.pages, suggestions = findings.suggestions)
         } catch (_: Exception) {
@@ -527,6 +570,9 @@ class AiClient(
         /** In milliseconds. */
         private const val LIVE_LIMIT = 45_000L
         private const val LINKS_LIMIT = 4_000L
+
+        /** How long an overloaded model is asked last, in nanoseconds. */
+        private const val TIRED_FOR = 120_000_000_000L
 
         /** Room for thinking plus a long ingredient list. */
         private const val MAX_TOKENS = 8000

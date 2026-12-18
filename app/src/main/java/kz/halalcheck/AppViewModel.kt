@@ -131,7 +131,8 @@ sealed interface KeyTest {
     data class Failed(val error: ScanError, val detail: String? = null) : KeyTest
 }
 
-data class SearchProblem(val error: ScanError, val provider: Provider, val detail: String?)
+/** [found] is null when the search itself failed. Otherwise the search worked, and only the model that should judge what it found didn't answer. */
+data class SearchProblem(val error: ScanError, val provider: Provider, val detail: String?, val found: Findings? = null)
 
 /**
  * What a deeper search brought back from the internet or from the model's memory, if either knew. [problem] says why the
@@ -212,6 +213,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var lastName: String? = null
     /** Ways to search the web that a key was refused, such as Google's own search with a free key, and when that was. Tried again ten minutes later. */
     private val refusedSearches = HashMap<Pair<Provider, WebSearch>, Pair<Long, AiException>>()
+
+    /** What the last search found and nobody has judged yet, with the question it was for. Free searches are few, so none is done twice. */
+    private var unjudged: Pair<Any, Findings>? = null
     private var listJob: Job? = null
     private var startedAt = 0L
 
@@ -613,12 +617,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val state = scan
         val provider = aiProvider ?: return
         if (state is ScanState.NotFound) {
-            if (state.problem != null) allowSearches(provider)
+            if (state.problem != null && state.problem.found == null) allowSearches(provider)
             run(ScanMode.BARCODE) { findByBarcode(provider, state) }
             return
         }
         val question = (state as? ScanState.Done)?.question ?: return
-        if (state.problem != null) allowSearches(provider)
+        if (state.problem != null && state.problem.found == null) allowSearches(provider)
         sheet = null
         job?.cancel()
         scan = state.copy(searching = question, problem = null)
@@ -675,12 +679,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         provider: Provider, question: Question, request: String, memory: Boolean, judged: suspend (AiModel, String, Findings) -> T?,
     ): LookUp<T> {
         val model = models.getValue(provider)
+        val about = Triple(provider, question, request)
+        var found = unjudged?.takeIf { it.first == about }?.second
+        var nothing = false
         var problem: AiException? = null
         fun reason() = problem?.let { SearchProblem(it.error.toScanError(), provider, it.detail) }
         try {
             val key = settings.apiKey(provider) ?: throw AiException(AiError.NO_KEY)
             var remembered: Findings? = null
-            for (search in provider.searches) {
+            if (found == null) for (search in provider.searches) {
                 val refused = refusedSearches[provider to search]?.takeIf { SystemClock.elapsedRealtime() - it.first < 600_000 }
                 if (refused != null) {
                     problem = refused.second
@@ -699,13 +706,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 problem = null
                 // No pages: it answered without searching. The next way may do better.
                 if (findings.pages.isEmpty()) remembered = findings else {
-                    judged(model, key, findings)?.let { return LookUp(it) }
+                    found = findings
+                    unjudged = about to findings
                     break
                 }
             }
+            val answer = found?.let { judged(model, key, it) }
+            nothing = found != null
+            found = null
+            unjudged = null
+            if (answer != null) return LookUp(answer)
             if (!memory) return LookUp(null, reason())
             return LookUp(judged(model, key, remembered ?: ai.research(provider, model, key, question, request, search = null)), reason())
         } catch (e: AiException) {
+            if (found != null) return LookUp(null, SearchProblem(e.error.toScanError(), provider, e.detail, found), failed = true)
+            // The search went well but nobody on the web knew, and neither does the model.
+            if (nothing && e.error != AiError.NO_INTERNET) return LookUp(null)
             // The first refusal says more about the search than what went wrong after it.
             if (problem == null || e.error == AiError.NO_INTERNET) problem = e
             return LookUp(null, reason(), failed = true)
@@ -725,7 +741,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         null
     }
 
-    private fun run(model: AiModel) = AiRun(model, (SystemClock.elapsedRealtime() - startedAt) / 1000f, ai.waits > 0)
+    private fun run(model: AiModel) = AiRun(ai.answeredBy ?: model, (SystemClock.elapsedRealtime() - startedAt) / 1000f, ai.waits > 0)
 
     private fun AiError.toScanError() = when (this) {
         AiError.NO_KEY -> ScanError.NO_KEY

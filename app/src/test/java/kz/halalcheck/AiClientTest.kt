@@ -57,6 +57,11 @@ class AiClientTest {
     /** Answers for the first requests, as status to body. After them comes [reply]. */
     private val first = ArrayDeque<Pair<Int, String>>()
     private val bodies = mutableListOf<String>()
+    private val paths = mutableListOf<String>()
+    /** Models that answer "overloaded", and models that are gone. */
+    private val busyModels = mutableSetOf<String>()
+    private val goneModels = mutableSetOf<String>()
+    private val busy = 503 to """{"error":{"code":503,"message":"The model is overloaded. Please try again later.","status":"UNAVAILABLE"}}"""
     private var lastPath = ""
     private var lastBody = ""
     private var lastHeaders = mapOf<String, List<String>>()
@@ -66,7 +71,9 @@ class AiClientTest {
             lastBody = exchange.requestBody.readBytes().decodeToString()
             lastHeaders = exchange.requestHeaders.mapKeys { it.key.lowercase() }
             bodies += lastBody
-            val (code, text) = first.removeFirstOrNull() ?: (status to reply)
+            val model = lastPath.substringAfter("/models/", "").substringBefore(":")
+            paths += model
+            val (code, text) = first.removeFirstOrNull() ?: if (model in busyModels) busy else if (model in goneModels) 404 to "{}" else status to reply
             val bytes = text.encodeToByteArray()
             exchange.sendResponseHeaders(code, bytes.size.toLong())
             exchange.responseBody.use { it.write(bytes) }
@@ -244,17 +251,69 @@ class AiClientTest {
     }
 
     @Test fun `an overloaded service is asked again`() {
-        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
-        val busy = 503 to """{"error":{"code":503,"message":"The model is overloaded. Please try again later.","status":"UNAVAILABLE"}}"""
+        status = 200; reply = goodReplies.getValue(Provider.CLAUDE)
         first += busy
-        assertEquals(Status.HARAM, ask(Provider.GEMINI).verdict)
+        assertEquals(Status.HARAM, ask(Provider.CLAUDE).verdict)
         assertEquals(2, bodies.size)
-        // Three times in all, and then the shopper hears why.
+        // Three times in all, and then the shopper hears why. A paid model the shopper didn't choose is never used.
         bodies.clear(); status = busy.first; reply = busy.second
-        val error = try { ask(Provider.GEMINI); null } catch (e: AiException) { e }
+        val error = try { ask(Provider.CLAUDE); null } catch (e: AiException) { e }
         assertEquals(AiError.SERVER, error?.error)
         assertEquals("503 UNAVAILABLE: The model is overloaded. Please try again later.", error?.detail)
         assertEquals(3, bodies.size)
+        assertEquals(1, bodies.map { Json.parseToJsonElement(it).jsonObject["model"] }.distinct().size)
+    }
+
+    private val lite = "gemini-3.5-flash-lite"
+    private val older = "gemini-3.1-flash-lite"
+    private val hydrogen = "gemini-4-hydrogen"
+
+    @Test fun `another free model takes over from an overloaded one`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        busyModels += lite
+        assertEquals(Status.HARAM, ask(Provider.GEMINI).verdict)
+        assertEquals("a second try, then the next model", listOf(lite, lite, older), paths)
+        assertEquals("the shopper sees who read it", older, client.answeredBy?.id)
+        assertTrue("and that it took longer", client.waits > 0)
+        assertTrue("the photo goes along", "aGk=" in bodies.last())
+        // For a while the overloaded one isn't asked first.
+        paths.clear()
+        ask(Provider.GEMINI)
+        assertEquals(listOf(older), paths)
+    }
+
+    @Test fun `a backup that is gone is skipped and the first reason is the one shown`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        busyModels += lite; goneModels += older
+        assertEquals(Status.HARAM, ask(Provider.GEMINI).verdict)
+        assertEquals(listOf(lite, lite, older, hydrogen), paths)
+
+        val fresh = AiClient(OkHttpClient(), pauses = listOf(0, 0)) { "http://127.0.0.1:${server.address.port}" }
+        fun judge() = runBlocking { fresh.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, Findings("Ingredients: gelatin", emptyList(), null)) }
+        paths.clear(); busyModels += hydrogen
+        val error = try { judge(); null } catch (e: AiException) { e }
+        assertEquals("once more at the end", listOf(lite, lite, older, hydrogen, lite), paths)
+        assertEquals("503 UNAVAILABLE: The model is overloaded. Please try again later.", error?.detail)
+        // The load went down in the meantime.
+        busyModels.clear(); reply = stream("""{"candidates":[{"content":{"parts":[{"text":$webJudged}]}}]}""")
+        assertEquals(Match.SIMILAR, judge().match)
+    }
+
+    @Test fun `a used up model hands over but a wrong key doesn't`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        first += 429 to """{"error":{"code":429,"message":"You exceeded your current quota.","status":"RESOURCE_EXHAUSTED"}}"""
+        assertEquals(Status.HARAM, ask(Provider.GEMINI).verdict)
+        assertEquals(listOf(lite, older), paths)
+        paths.clear()
+        assertEquals(AiError.INVALID_KEY, errorOf(400, """{"error":{"code":400,"message":"API key not valid.","details":[{"reason":"API_KEY_INVALID"}]}}""", Provider.GEMINI))
+        assertEquals(listOf(lite), paths)
+    }
+
+    @Test fun `an answer that has begun isn't started over by another model`() {
+        status = 200
+        reply = stream("""{"candidates":[{"content":{"role":"model","parts":[{"text":${pieces[0]}}]}}]}""", """{"error":{"code":503,"message":"Overloaded"}}""")
+        assertEquals(AiError.SERVER, try { ask(Provider.GEMINI); null } catch (e: AiException) { e.error })
+        assertEquals(listOf(lite), paths)
     }
 
     @Test fun `the provider's reason is shown without the key`() {
