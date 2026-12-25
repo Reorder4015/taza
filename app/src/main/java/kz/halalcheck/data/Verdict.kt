@@ -125,6 +125,7 @@ data class AiAnswer(
     val frontText: String = "",
     val medicine: Boolean = false,
 ) {
+    val hasList: Boolean get() = readable && ingredientsText.isNotBlank()
     /** The model read something off the package, even if not the ingredient list. */
     val readFront: Boolean get() = productName.isNotBlank() || brand.isNotBlank() || frontText.isNotBlank()
 }

@@ -18,6 +18,7 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelChildren
@@ -46,6 +47,7 @@ import kz.halalcheck.data.Madhab
 import kz.halalcheck.data.Match
 import kz.halalcheck.data.Offer
 import kz.halalcheck.data.Report
+import kz.halalcheck.data.Status
 import kz.halalcheck.data.Verdict
 import kz.halalcheck.data.WebAnswer
 import kz.halalcheck.data.title
@@ -536,6 +538,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      * Every answer is shown the moment it is there. The product's online record is looked up while the model reads, and
      * what it adds comes after. Nothing here searches the internet any further: that is up to [searchDeeper].
      */
+    @OptIn(ExperimentalCoroutinesApi::class) // For getCompleted.
     private suspend fun checkPhoto(photo: String, barcode: Deferred<String?>) = coroutineScope {
         val provider = aiProvider ?: provider
         val key = settings.apiKey(provider)
@@ -549,39 +552,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val record = async { barcode.await()?.let { lookUp(it) } }
         var byName: Deferred<Product?>? = null
         var early: ScanState.Done? = null
-        // A problem is shown at once. "Looks halal" has to wait for the whole answer, because the model may still find
+        // A problem is shown at once. Anything halal has to wait for the model's verdict, because it may still find
         // something the database doesn't know.
         fun warn(report: Report, product: Product? = null) {
-            if (early != null || report.flagged.isEmpty()) return
+            if (report.flagged.isEmpty() || report.verdict.status == Status.HALAL) return
+            if (early == null) trace("First warning after ${SystemClock.elapsedRealtime() - startedAt} ms")
             early = ScanState.Done(report, ScanMode.PHOTO, product, pending = Pending.AI, found = Found.BARCODE.takeIf { product != null }).also { scan = it }
         }
-        val recordFirst = launch { record.await()?.takeIf { it.hasIngredients }?.let { warn(judge.judge(it), it) } }
-        val answer = try {
-            ai.ask(provider, model, key, madhab, language, AiPrompt.PHOTO_REQUEST, photo) { read ->
-                val (name, brand) = read.name ?: ("" to "")
-                // Only the outside is in the photo. The name is the way to the record then, and it arrives before the rest.
-                if (byName == null && read.ingredients.isBlank() && name.isNotBlank() && !read.medicine) byName = async { if (record.await() == null) search(name, brand) else null }
-                if (read.complete) warn(judge.judge(read.ingredients, emptyList(), read.certificate, madhab, language, vegetarian = read.vegetarian, medicine = read.medicine))
-                if (early == null) scan = ScanState.Loading(ScanMode.PHOTO, read)
-            }
-        } catch (e: AiException) {
-            coroutineContext.cancelChildren()
-            if (e.error == AiError.MODEL_MISSING) refreshModels(provider, hours = 0) // The list is out of date.
-            scan = early?.copy(pending = null) ?: ScanState.Failed(ScanMode.PHOTO, e.error.toScanError(), provider, e.detail)
-            return@coroutineScope
-        }
-        recordFirst.cancel()
-        val run = run(model)
-        trace("Answer after ${SystemClock.elapsedRealtime() - startedAt} ms by ${run.model.id}")
-        refreshModels(provider, hours = 24) // Not earlier, so that nothing competes with the photo.
-        // The model may read the number under a barcode the phone couldn't decode. Its check digit was verified.
-        val digits = answer.barcode?.takeIf { it != barcode.await() }
-        val hasList = answer.readable && answer.ingredientsText.isNotBlank()
-
-        fun done(product: Product?, found: Found?, pending: Pending? = null): ScanState.Done {
+        fun judge(read: AiPrompt.Progress, list: String) = judge.judge(list, emptyList(), read.certificate, madhab, language, vegetarian = read.vegetarian, medicine = read.medicine)
+        /** How much of the unfinished list has been judged, and whether the finished one was. */
+        var judged = 0
+        var judgedAll = false
+        val recordFirst = launch { record.await()?.takeIf { it.hasIngredients && early == null }?.let { warn(judge.judge(it), it) } }
+        fun done(answer: AiAnswer, run: AiRun, product: Product?, found: Found?, pending: Pending? = null): ScanState.Done {
             val report = judge.judge(product?.ingredients.orEmpty(), product?.codes.orEmpty(), product?.halalLabel == true, madhab, language, answer, product?.vegetarian)
             // Nothing is known about the ingredients so far, or no more than a guess.
-            val open = !hasList && product?.hasIngredients != true && (report.verdict == Verdict.UNKNOWN || report.flagged.isNotEmpty() && report.flagged.all { it.typical })
+            val open = !answer.hasList && product?.hasIngredients != true && (report.verdict == Verdict.UNKNOWN || report.flagged.isNotEmpty() && report.flagged.all { it.typical })
             val name = listOf(answer.brand, answer.productName).filter(String::isNotBlank).distinct().joinToString(" ").ifBlank { answer.frontText.take(80) }
             // The list on the photo is what the shopper holds, so that one is shown.
             return ScanState.Done(
@@ -589,9 +575,52 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 found.takeIf { product != null }, answer, unknown = name.takeIf { open && it.isNotBlank() },
             )
         }
+        var first: AiRun? = null
+        val answer = try {
+            ai.ask(provider, model, key, madhab, language, AiPrompt.PHOTO_REQUEST, photo) { read ->
+                if (first != null) return@ask
+                val (name, brand) = read.name ?: ("" to "")
+                // Only the outside is in the photo. The name is the way to the record then, and it arrives before the rest.
+                if (byName == null && read.ingredients.isBlank() && name.isNotBlank() && !read.medicine) byName = async { if (record.await() == null) search(name, brand) else null }
+                val verdict = read.answer
+                if (verdict != null) {
+                    // This is what the shopper came for. The explanation joins it when it is written.
+                    recordFirst.cancel()
+                    val now = run(model)
+                    first = now
+                    trace("Verdict after ${SystemClock.elapsedRealtime() - startedAt} ms by ${now.model.id}")
+                    scan = done(verdict, now, record.takeIf { it.isCompleted }?.getCompleted(), Found.BARCODE, Pending.RECORD.takeIf { !record.isCompleted })
+                    return@ask
+                }
+                // Half a list is enough for a warning. The full one can only add to it.
+                if (read.complete && !judgedAll) {
+                    judgedAll = true
+                    warn(judge(read, read.ingredients))
+                } else if (!read.complete && early == null) {
+                    val list = AiPrompt.settledPart(read.ingredients)
+                    if (list.length > judged) {
+                        judged = list.length
+                        warn(judge(read, list))
+                    }
+                }
+                if (early == null) scan = ScanState.Loading(ScanMode.PHOTO, read)
+            }
+        } catch (e: AiException) {
+            coroutineContext.cancelChildren()
+            if (e.error == AiError.MODEL_MISSING) refreshModels(provider, hours = 0) // The list is out of date.
+            scan = (scan as? ScanState.Done)?.copy(pending = null) ?: ScanState.Failed(ScanMode.PHOTO, e.error.toScanError(), provider, e.detail)
+            return@coroutineScope
+        }
+        recordFirst.cancel()
+        val shown = first ?: run(model)
+        trace("Answer after ${SystemClock.elapsedRealtime() - startedAt} ms by ${shown.model.id}")
+        refreshModels(provider, hours = 24) // Not earlier, so that nothing competes with the photo.
+        // The model may read the number under a barcode the phone couldn't decode. Its check digit was verified.
+        val digits = answer.barcode?.takeIf { it != barcode.await() }
+        fun done(product: Product?, found: Found?, pending: Pending? = null) = done(answer, shown, product, found, pending)
 
         val ready = if (record.isCompleted) record.await() else null
-        if (hasList) {
+        if (answer.hasList) {
             if (ready == null && (barcode.await() != null || digits != null)) {
                 scan = done(null, null, Pending.RECORD)
                 scan = done(record.await() ?: digits?.let { lookUp(it) }, Found.BARCODE)

@@ -49,13 +49,14 @@ object AiPrompt {
         3. Look for a vegetarian or vegan mark anywhere on the package, on the back as well as the front. It is often a small logo among the other symbols near the ingredient list, the barcode or the recycling signs, so go through those symbols one by one. Examples: the V-Label (a V with a leaf in a round yellow or green logo), the Vegan Society sunflower, a leaf or a V with the word vegan, a vegetarian society logo, the Indian green dot in a green square, or words such as "suitable for vegetarians", "vegetarian", "vegan", "100% plant based", "для вегетарианцев", "веган", "вегетариандық", "vejetaryen". Set vegetarian_mark only if you can actually see one. The recycling Green Dot with two arrows, a picture of vegetables, and words inside the ingredient list such as "vegetable oil" or "vegetarian rennet" are not marks for the whole product. "Not suitable for vegetarians" and the Indian brown mark mean NONE.
         4. Copy the whole ingredient list exactly as printed, in its original language, into ingredients_text. The label may be in any language, in small print, tilted, wrinkled, or curved around a can or bottle. Read every part you can, with every E-number and every source in brackets, such as "lecithin (soy)". Copy only what you can read. Never guess missing words.
            For a medicine the ingredient list is its composition: the active substances and the other ones, also called excipients or inactive ingredients ("состав", "вспомогательные вещества", "қосымша заттар", "yardımcı maddeler"), with the capsule shell and the coating. Copy all of it.
-        5. Read the product name and the brand from the package, as printed, and the barcode number if you can read every digit under the barcode. Leave each one empty if you can't see it. The app uses them to find the product online.
+        5. Read the product name and the brand from the package, as printed. Leave each one empty if you can't see it. The app uses them to find the product online.
         6. Copy the other words printed outside the ingredient list into front_text: the kind of product, the flavour, and claims or warnings such as "with gelatine", "pork", "beer", "rum", "contains alcohol", "no pork", "alcohol free". Only what tells what the product is or contains, at most 25 words. Leave out slogans, addresses, nutrition tables and cooking instructions.
-        7. List in additives only the additives that the label gives by name without an E-number. Leave out every ingredient printed with its number, because the app reads those itself, and leave out ordinary ingredients. name is the words copied from ingredients_text, english is the same name in English, code is its E-number. Work only from the printed words: carmine is E120, calcium carbonate is E170, lecithin from soy, sunflower or anything else is always E322, mono- and diglycerides are E471, and only polyglycerol polyricinoleate (PGPR) is E476. Never add an additive because such products usually contain it. If the label says only "emulsifier" or "color", leave code empty.
+        7. List in additives only the additives that the label gives by name without an E-number. Leave out every ingredient printed with its number, because the app reads those itself, and leave out ordinary ingredients. Write each one as three parts with a | between them: the words copied from ingredients_text, the same name in English, its E-number. For example "соевый лецитин | soy lecithin | E322". Work only from the printed words: carmine is E120, calcium carbonate is E170, lecithin from soy, sunflower or anything else is always E322, mono- and diglycerides are E471, and only polyglycerol polyricinoleate (PGPR) is E476. Never add an additive because such products usually contain it. If the label says only "emulsifier" or "color", leave the last part empty.
         8. Put every haram or doubtful ingredient in flagged, named as printed, with a short reason. In seen, say where you found it: INGREDIENTS for the ingredient list, PACKAGE for the product name or other words on the package, such as "pork sausages" or "rum and raisin". Words that deny an ingredient, such as "no pork", "alcohol free" or "without gelatine", are not flags. In concern, write one word for what worries you: PIG if the package says so or the substance is known to be made from pigs, ANIMAL for any other animal source or one that isn't stated, ALCOHOL, or OTHER.
         9. If the ingredient list is not in the photo, think about what products of this kind usually contain. When they usually contain something doubtful or haram, such as gelatin in gummy sweets, marshmallows and some yoghurts, animal rennet in cheese, alcohol in tiramisu or rum truffles, or pork in salami, put it in flagged with seen TYPICAL, status MUSHBOOH, and a reason that says the ingredient list has to confirm it. Skip what a vegetarian mark rules out. Never do this when the ingredient list is readable.
            When the product is a medicine you know and its composition is not in the photo, flag what you know is in it with seen TYPICAL and the status the rules below give: substances from animals, a gelatin capsule, alcohol. If you don't know this medicine, flag nothing.
-        10. Give the overall verdict.
+        10. Give the overall verdict. The shopper sees it the moment you write it.
+        11. Only then write the explanation, and the barcode number if you can read every digit under the barcode.
 
         Rules for the status:
 ${rules(madhab)}
@@ -351,13 +352,16 @@ ${rules(madhab)}
     }
 
     /**
-     * Plain JSON Schema. The short facts and the ingredient list come first, so the database can judge the list while
-     * the model is still writing the rest. Every object is closed and every field is required, as strict modes demand.
+     * Plain JSON Schema. The model writes the fields in this order and the shopper is waiting, so the order is about time.
+     * The short facts and the ingredient list come first, and the database judges the list while the model is still
+     * writing. Then comes what the verdict needs, then the verdict. What the answer can do without comes after it.
+     * An additive is one line of text, because an object with four named fields takes three times as long to write.
+     * Every object is closed and every field is required, as strict modes demand.
      */
     val schema: JsonObject = Json.parseToJsonElement(
         """
         {"type":"object","additionalProperties":false,
-         "required":["medicine","halal_certificate_visible","vegetarian_mark","ingredients_text","readable","product_name","brand","barcode","front_text","additives","flagged","verdict","explanation"],
+         "required":["medicine","halal_certificate_visible","vegetarian_mark","ingredients_text","readable","product_name","brand","front_text","additives","flagged","verdict","explanation","barcode"],
          "properties":{
           "medicine":{"type":"boolean"},
           "halal_certificate_visible":{"type":"boolean"},
@@ -366,11 +370,8 @@ ${rules(madhab)}
           "readable":{"type":"boolean","description":"True only if the ingredient list is in the photo and readable"},
           "product_name":{"type":"string","description":"As printed, without the brand. Empty if not visible"},
           "brand":{"type":"string"},
-          "barcode":{"type":"string","description":"Digits under the barcode, only if every one is readable"},
           "front_text":{"type":"string","description":"Other words on the package outside the ingredient list. Empty if none"},
-          "additives":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","english","code","status"],
-            "properties":{"name":{"type":"string","description":"Copied from ingredients_text"},"english":{"type":"string"},
-              "code":{"type":"string","description":"E-number, empty if unsure"},"status":{"type":"string","enum":["HALAL","MUSHBOOH","HARAM"]}}}},
+          "additives":{"type":"array","items":{"type":"string","description":"words from ingredients_text | English name | E-number, empty if unsure"}},
           "flagged":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","english","code","status","concern","reason","seen"],
             "properties":{"name":{"type":"string","description":"As printed on the package"},"english":{"type":"string"},
               "code":{"type":"string","description":"E-number, empty if it has none"},
@@ -378,7 +379,8 @@ ${rules(madhab)}
               "concern":{"type":"string","description":"PIG, ANIMAL, ALCOHOL or OTHER"},"reason":{"type":"string"},
               "seen":{"type":"string","enum":["INGREDIENTS","PACKAGE","TYPICAL"]}}}},
           "verdict":{"type":"string","enum":["HALAL","MUSHBOOH","HARAM","CANNOT_DETERMINE"]},
-          "explanation":{"type":"string"}}}
+          "explanation":{"type":"string"},
+          "barcode":{"type":"string","description":"Digits under the barcode, only if every one is readable"}}}
         """
     ).jsonObject
 
@@ -406,9 +408,7 @@ ${rules(madhab)}
             medicine = json.flag("medicine") == true,
             ingredientsText = json.string("ingredients_text"),
             certificateVisible = json.flag("halal_certificate_visible") == true,
-            additives = json.objects("additives").map {
-                AiAdditive(it.string("name"), it.optional("english"), code(it.optional("code")), status(it))
-            },
+            additives = (json["additives"] as? JsonArray).orEmpty().mapNotNull(::additive),
             flagged = json.objects("flagged").map {
                 AiFlag(
                     it.string("name"), it.optional("english"), code(it.optional("code")), status(it), tidy(it.optional("reason")),
@@ -419,6 +419,17 @@ ${rules(madhab)}
             verdict = json.optional("verdict").let { verdict -> Status.entries.firstOrNull { it.name == verdict } },
             explanation = tidy(json.optional("explanation")),
         )
+    }
+
+    /**
+     * One line with bars in it, or an object where the format asked for one. The line carries no opinion: whatever the
+     * model has doubts about is in flagged too.
+     */
+    private fun additive(item: JsonElement): AiAdditive? {
+        if (item is JsonObject) return AiAdditive(item.string("name"), item.optional("english"), code(item.optional("code")), status(item))
+        val parts = (item as? JsonPrimitive)?.contentOrNull.orEmpty().split('|').map(String::trim)
+        if (parts[0].isEmpty()) return null
+        return AiAdditive(parts[0], parts.getOrElse(1) { "" }, code(parts.getOrElse(2) { "" }), Status.HALAL)
     }
 
     private fun vegetarian(mark: String?) = Vegetarian.entries.firstOrNull { it.name == mark }
@@ -450,11 +461,38 @@ ${rules(madhab)}
         )
     }
 
+    private val verdictField = Regex("\"verdict\"\\s*:\\s*\"[A-Z_]+\"")
+
+    /** The answer as it stands once the verdict is written, or null before that. The explanation and the barcode are still to come. */
+    fun answerSoFar(partial: String): AiAnswer? {
+        val verdict = verdictField.find(partial) ?: return null
+        return runCatching { parse(partial.substring(0, verdict.range.last + 1) + "}") }.getOrNull()
+    }
+
+    /**
+     * The part of an unfinished ingredient list that won't change its meaning any more: up to the last comma outside
+     * brackets. "Gelatin" may still go on as "gelatin (fish)", and "E47" as "E471".
+     */
+    fun settledPart(list: String): String {
+        var depth = 0
+        var end = 0
+        list.forEachIndexed { i, c ->
+            when (c) {
+                '(', '[', '{' -> depth++
+                ')', ']', '}' -> if (depth > 0) depth--
+                ',', ';' -> if (depth == 0 && !(list[maxOf(i - 1, 0)].isDigit() && list.getOrNull(i + 1)?.isDigit() == true)) end = i
+            }
+        }
+        return list.substring(0, end)
+    }
+
     /** What has been read off the label so far. The marks come before the list, so they are known by then. */
     data class Progress(
         val ingredients: String, val complete: Boolean, val certificate: Boolean = false, val vegetarian: Vegetarian? = null, val medicine: Boolean = false,
         /** The product's name and brand, once both have arrived. */
         val name: Pair<String, String>? = null,
+        /** Everything but the explanation and the barcode, once the verdict is there. */
+        val answer: AiAnswer? = null,
     )
 
     private fun JsonObject.string(key: String) = getValue(key).jsonPrimitive.content

@@ -64,6 +64,8 @@ class AiClientTest {
     private val busyModels = mutableSetOf<String>()
     private val goneModels = mutableSetOf<String>()
     private val slowModels = mutableSetOf<String>()
+    /** Models that write the first half of the answer and then fall silent for a second. */
+    private val stuckModels = mutableSetOf<String>()
     private val busy = 503 to """{"error":{"code":503,"message":"The model is overloaded. Please try again later.","status":"UNAVAILABLE"}}"""
     private val workers = Executors.newCachedThreadPool()
     private var lastPath = ""
@@ -82,7 +84,13 @@ class AiClientTest {
             val (code, text) = first.removeFirstOrNull() ?: if (model in busyModels) busy else if (model in goneModels) 404 to "{}" else status to reply
             val bytes = text.encodeToByteArray()
             exchange.sendResponseHeaders(code, bytes.size.toLong())
-            exchange.responseBody.use { it.write(bytes) }
+            exchange.responseBody.use {
+                if (model in stuckModels) {
+                    it.write(bytes, 0, bytes.size / 2); it.flush()
+                    Thread.sleep(1_000)
+                    it.write(bytes, bytes.size / 2, bytes.size - bytes.size / 2)
+                } else it.write(bytes)
+            }
         }
         start()
     }
@@ -121,7 +129,7 @@ class AiClientTest {
         assertEquals(provider.name, Status.HARAM, result.verdict)
         assertEquals(listOf(AiAdditive("E120", "Carmine", "E120", Status.HARAM), AiAdditive("citric acid", "Citric acid", "E330", Status.HALAL)), result.additives)
         assertEquals("dashes are tidied", "From insects, not allowed", result.flagged.single().reason)
-        assertEquals("the ingredient list arrives before the rest", AiPrompt.Progress("Sugar, E120", true), progress.last())
+        assertEquals("the ingredient list arrives before the rest", AiPrompt.Progress("Sugar, E120", true), progress.last().copy(answer = null))
     }
 
     @Test fun `asks about one searched ingredient`() {
@@ -172,6 +180,31 @@ class AiClientTest {
         assertEquals("a cut-off escape waits", null, AiPrompt.ingredientsSoFar("{\"ingredients_text\":\"Sug\\u04"))
         assertEquals(AiPrompt.Progress("a \"b\"\nc", true), AiPrompt.ingredientsSoFar("{\"ingredients_text\":\"a \\\"b\\\"\\nc\",\"readable\":tr"))
         assertEquals("long lists", 60_000, AiPrompt.ingredientsSoFar("{\"ingredients_text\":\"" + "sugar\\n".repeat(10_000))!!.ingredients.length)
+    }
+
+    @Test fun `the verdict counts as soon as it is written`() {
+        val list = """{"medicine":false,"ingredients_text":"Sugar, \"verdict\" gum, E120","readable":true,"product_name":"Drops","brand":"Orchard Moon","front_text":"",
+            "additives":["соевый лецитин | soy lecithin | E322","colour | color |"," | nothing | E100"],"flagged":[],"""
+        assertEquals("not before it is complete", null, AiPrompt.answerSoFar(list + "\"verdict\":\"HAR"))
+        val answer = AiPrompt.answerSoFar(list + "\"verdict\": \"HARAM\",\"explan")!!
+        assertEquals(Status.HARAM, answer.verdict)
+        assertEquals("Orchard Moon", answer.brand)
+        assertEquals(listOf(AiAdditive("соевый лецитин", "soy lecithin", "E322", Status.HALAL), AiAdditive("colour", "color", null, Status.HALAL)), answer.additives)
+        assertEquals("" to null, answer.explanation to answer.barcode)
+        val fields = AiPrompt.schema["required"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals("nothing the verdict doesn't need comes before it", listOf("verdict", "explanation", "barcode"), fields.takeLast(3))
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        ask(Provider.GEMINI)
+        assertEquals("the app hears it while the rest is on its way", Status.HARAM, progress.last().answer?.verdict)
+    }
+
+    @Test fun `only the settled part of an unfinished list is judged`() {
+        assertEquals("", AiPrompt.settledPart("Gelatin"))
+        assertEquals("Sugar", AiPrompt.settledPart("Sugar, gelatin"))
+        assertEquals("the source may still follow", "Sugar", AiPrompt.settledPart("Sugar, gelatin (fish"))
+        assertEquals("Sugar, emulsifiers (E471, E322)", AiPrompt.settledPart("Sugar, emulsifiers (E471, E322), wa"))
+        assertEquals("a decimal comma", "Milk", AiPrompt.settledPart("Milk, cream 1,5"))
+        assertEquals("a stray bracket", "Milk), salt", AiPrompt.settledPart("Milk), salt; wa"))
     }
 
     @Test fun `every model is asked in its own way`() {
@@ -324,7 +357,7 @@ class AiClientTest {
         val answer = runBlocking { client.ask(Provider.GEMINI, chosen, "secret-key", Madhab.HANAFI, Language.EN, "Check", "aGk=", progress::add) }
         return answer.verdict to (System.nanoTime() - start) / 1_000_000
     }
-    private fun impatient() = AiClient(OkHttpClient(), pauses = listOf(0, 0), patience = 150) { "http://127.0.0.1:${server.address.port}" }
+    private fun impatient() = AiClient(OkHttpClient(), pauses = listOf(0, 0), patience = 150, pause = 150) { "http://127.0.0.1:${server.address.port}" }
 
     @Test fun `a model that is slow to begin gets company and the first to speak answers`() {
         status = 200; reply = goodReplies.getValue(Provider.GEMINI)
@@ -335,11 +368,28 @@ class AiClientTest {
         assertEquals(listOf(lite, older), paths)
         assertEquals(older, client.answeredBy?.id)
         assertTrue("nobody waits for the slow one: $took ms", took < 900)
-        assertEquals("the list arrives while it is read", AiPrompt.Progress("Sugar, E120", true), progress.last())
+        assertEquals("the list arrives while it is read", AiPrompt.Progress("Sugar, E120", true), progress.last().copy(answer = null))
         // The next photo goes to the quick one first.
         paths.clear()
         askImpatiently(client)
         assertEquals(listOf(older), paths)
+    }
+
+    @Test fun `an answer that gets stuck is finished by another model`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        stuckModels += lite
+        val client = impatient()
+        val (verdict, took) = askImpatiently(client)
+        assertEquals(Status.HARAM, verdict)
+        assertEquals(listOf(lite, older), paths)
+        assertEquals(older, client.answeredBy?.id)
+        assertTrue("nobody waits for the stuck one: $took ms", took < 900)
+        // If nobody can help, the stuck one is still good enough.
+        paths.clear(); busyModels += older
+        val other = impatient()
+        assertEquals(Status.HARAM, askImpatiently(other).first)
+        assertEquals(listOf(lite, older), paths)
+        assertEquals(lite, other.answeredBy?.id)
     }
 
     @Test fun `a slow model still answers when its company can't`() {

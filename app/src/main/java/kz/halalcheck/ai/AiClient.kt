@@ -69,8 +69,13 @@ class AiClient(
     plainer: Map<String, Int> = emptyMap(),
     /** Hears about a new entry for [plainer], so that the next start of the app doesn't run into the same refusal. */
     private val onPlainer: (String, Int) -> Unit = { _, _ -> },
-    /** How long the first words of an answer may take before another free model is asked as well, in milliseconds. */
-    private val patience: Long = 2_500,
+    /**
+     * How long the first words of an answer may take before another free model is asked as well, in milliseconds. That is
+     * for a model nothing is known about yet, see [patienceWith].
+     */
+    private val patience: Long = 1_600,
+    /** How long an answer that has begun may pause before another free model is asked as well, in milliseconds. */
+    private val pause: Long = 1_500,
     /** Hears how a check went, for finding faults: times, counts and refusals. Never the key, the product or the answer. */
     private val trace: (String) -> Unit = { },
     private val baseUrl: (Provider) -> String = Provider::baseUrl,
@@ -89,6 +94,15 @@ class AiClient(
     /** When a model was last found overloaded, by its id. For a while the others are asked first. */
     private val overloaded = ConcurrentHashMap<String, Long>()
 
+    /** How long the last few answers took to begin after the request was out, in milliseconds, by model id. */
+    private val starts = ConcurrentHashMap<String, List<Long>>()
+
+    /** A model gets half as much time again as it usually needs. More would be waiting in vain, less would ask twice for nothing. */
+    private fun patienceWith(model: AiModel): Long {
+        val usual = starts[model.id]?.takeIf { it.size >= 3 }?.sorted() ?: return patience
+        return (usual[usual.size / 2] * 3 / 2).coerceIn(patience / 2, patience * 2)
+    }
+
     private val http = http.newBuilder()
         .readTimeout(60, TimeUnit.SECONDS)
         .callTimeout(90, TimeUnit.SECONDS)
@@ -106,7 +120,7 @@ class AiClient(
         val progress = Channel<AiPrompt.Progress>(Channel.CONFLATED)
         val listener = launch { for (step in progress) onProgress(step) }
         val text = try {
-            complete(provider, model, key, AiPrompt.system(madhab, language), AiPrompt.schema, request, jpeg) { AiPrompt.ingredientsSoFar(it)?.let(progress::trySend) }
+            complete(provider, model, key, AiPrompt.system(madhab, language), AiPrompt.schema, request, jpeg) { AiPrompt.ingredientsSoFar(it)?.let { read -> progress.trySend(read.copy(answer = AiPrompt.answerSoFar(it))) } }
         } finally {
             progress.close()
         }
@@ -129,8 +143,8 @@ class AiClient(
     }
 
     /**
-     * Asks the chosen model, and if that is overloaded, used up or slow to begin, the provider's other free ones. [onText]
-     * hears the reply as it grows. Once it has heard something, nobody else is asked, because the answer would start over.
+     * Asks the chosen model, and if that is overloaded, used up or slow, the provider's other free ones. [onText] hears
+     * the reply as it grows.
      */
     private suspend fun complete(
         provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages? = null, onText: ((String) -> Unit)? = null,
@@ -164,7 +178,7 @@ class AiClient(
 
     private sealed interface News {
         /** The whole request is on its way, photo and all. It took [upload] nanoseconds. */
-        class Sent(val upload: Long) : News
+        class Sent(val runner: Int, val upload: Long) : News
         class Words(val runner: Int, val text: String) : News
         class Finished(val runner: Int, val text: String) : News
         class Gave(val runner: Int, val problem: AiException) : News
@@ -174,6 +188,9 @@ class AiClient(
      * Asks the [candidates] one after the other, each at once when the one before gives up. If the first words are slow to
      * come, the next quick model is asked as well without calling off the first, and whoever speaks first gives the
      * answer. The clock starts when the request is out, so a slow connection isn't made slower by a second photo.
+     *
+     * An answer that has begun can also get stuck. Then the next quick model is asked too, and whoever is done first
+     * counts. [onText] keeps hearing the one that spoke first, so that nothing on the screen starts over.
      */
     @OptIn(ExperimentalCoroutinesApi::class) // For onTimeout.
     private suspend fun race(
@@ -191,7 +208,7 @@ class AiClient(
             deadline = null
             runners += launch {
                 try {
-                    news.trySend(News.Finished(runner, ask(candidates[runner], { news.trySend(News.Sent(it)) }, { news.trySend(News.Words(runner, it)) })))
+                    news.trySend(News.Finished(runner, ask(candidates[runner], { news.trySend(News.Sent(runner, it)) }, { news.trySend(News.Words(runner, it)) })))
                 } catch (e: AiException) {
                     news.trySend(News.Gave(runner, e))
                 }
@@ -199,9 +216,7 @@ class AiClient(
         }
         /** Someone who picked a stronger model wants its answer, even if it takes longer. */
         fun nextIsQuick() = chosen.strength == Strength.FASTEST && candidates.getOrNull(runners.size)?.strength == Strength.FASTEST
-        fun listenTo(runner: Int) {
-            if (speaker != null) return
-            speaker = runner
+        fun callOffTheOthers(runner: Int) {
             answeredBy = candidates[runner]
             runners.forEachIndexed { i, job ->
                 if (i == runner) return@forEachIndexed
@@ -210,33 +225,45 @@ class AiClient(
                 job.cancel()
             }
         }
+        fun listenTo(runner: Int) {
+            if (speaker != null) return
+            speaker = runner
+            callOffTheOthers(runner)
+        }
         var answer: String? = null
         start()
         while (answer == null) {
-            val limit = deadline?.takeIf { speaker == null && nextIsQuick() }
+            val limit = deadline?.takeIf { nextIsQuick() }
             val item = select {
                 news.onReceive { it }
                 if (limit != null) onTimeout((limit - System.nanoTime()) / 1_000_000) { null }
             }
             when (item) {
                 null -> {
-                    trace("${candidates[runners.size - 1].id} is slow to begin, asking ${candidates[runners.size].id} too")
+                    trace("${candidates[speaker ?: (runners.size - 1)].id} ${if (speaker == null) "is slow to begin" else "got stuck"}, asking ${candidates[runners.size].id} too")
                     start()
                 }
-                is News.Sent -> deadline = System.nanoTime() + patience * 1_000_000 + item.upload
+                is News.Sent -> if (speaker == null) deadline = System.nanoTime() + patienceWith(candidates[item.runner]) * 1_000_000 + item.upload
                 is News.Words -> {
                     listenTo(item.runner)
-                    if (speaker == item.runner) onText(item.text)
+                    if (speaker == item.runner) {
+                        deadline = System.nanoTime() + pause * 1_000_000
+                        onText(item.text)
+                    }
                 }
                 is News.Finished -> {
-                    listenTo(item.runner)
-                    if (speaker == item.runner) answer = item.text
+                    callOffTheOthers(item.runner)
+                    answer = item.text
                 }
                 is News.Gave -> {
-                    if (speaker != null && speaker != item.runner) continue
                     val e = item.problem
                     val candidate = candidates[item.runner]
                     waiting--
+                    if (speaker != null && waiting > 0) {
+                        // Someone asked in the meantime may still make it, so the word is free again.
+                        if (speaker == item.runner) speaker = null
+                        continue
+                    }
                     if (e.error == AiError.SERVER) overloaded[candidate.id] = System.nanoTime()
                     // What a backup stumbles over, such as being gone, says nothing about the chosen model.
                     val goOn = e.error == AiError.SERVER || e.error == AiError.LIMIT || candidate != chosen && e.error != AiError.NO_INTERNET && e.error != AiError.INVALID_KEY
@@ -307,7 +334,13 @@ class AiClient(
         var began = 0L
         try {
             val text = send(provider, key, path, body, { sent = passed(); onSent(it) }) { source ->
-                readStream(provider, key, source, web) { if (began == 0L) began = passed(); onText(it) }
+                readStream(provider, key, source, web) {
+                    if (began == 0L) {
+                        began = passed()
+                        starts.merge(model.id, listOf(began - sent)) { known, new -> (known + new).takeLast(5) }
+                    }
+                    onText(it)
+                }
             }
             trace("${model.id}: sent after $sent ms, first words after $began ms, all after ${passed()} ms, ${text.length} letters")
             return text
