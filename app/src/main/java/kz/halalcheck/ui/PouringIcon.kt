@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
@@ -28,21 +29,21 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import kz.halalcheck.R
 
-/** The icon shows the middle 72 units of a 108-unit drawing, so its visible part starts here. */
-private const val ICON_TOP = 18f
+/** The icon is a drawing of 108 units, of which it shows the middle 72. The word and the bowl together are a little less high. */
 private const val ICON_WIDTH = 72f
+private const val ICON_HEIGHT = 64f
 
-/** Where the band is: 0 is above the page, 1 is at rest as in the icon, 2 is gone into the bowl. */
+/** Where the band is: 0 is above the page, 1 reaches from there into the bowl, 2 is gone. */
 private const val ABOVE = 0f
 private const val REST = 1f
 private const val GONE = 2f
 
 /**
- * The app icon as a short loop: the green band with the word falls from above into the bowl, rests there for a moment,
- * and sinks in. It is drawn from the icon itself, so the shapes and proportions are always the same.
+ * The app icon as a short loop: a long band with the word pours from above into the bowl, stands still for a moment, and runs out.
+ * It is drawn from the icon itself, so the shapes and proportions are always the same.
  */
 @Composable
-fun PouringIcon(modifier: Modifier = Modifier) {
+fun PouringIcon(modifier: Modifier, bandColor: Color, wordColor: Color) {
     val icon = ImageVector.vectorResource(R.drawable.ic_launcher_foreground)
     // Written by scripts/build_icons.py in this order: inside of the bowl, band, word, front of the bowl.
     val shapes = remember(icon) { icon.root.filterIsInstance<VectorPath>().map { it.pathData.toPath() to (it.fill as SolidColor).value } }
@@ -61,7 +62,7 @@ fun PouringIcon(modifier: Modifier = Modifier) {
     ) else remember { mutableFloatStateOf(REST) }
 
     Canvas(modifier.clipToBounds().clearAndSetSemantics {}) {
-        val unit = minOf(190.dp.toPx(), size.width, size.height) / ICON_WIDTH
+        val unit = minOf(270.dp.toPx() / ICON_WIDTH, size.width * 0.8f / ICON_WIDTH, size.height / ICON_HEIGHT)
         val bowl = front.first.getBounds()
         val stream = band.first.getBounds()
         // The bowl stands at the bottom of the canvas, and the band falls the whole way down from its top.
@@ -69,14 +70,14 @@ fun PouringIcon(modifier: Modifier = Modifier) {
             translate(size.width / 2 - bowl.center.x * unit, size.height - (bowl.bottom + 2f) * unit)
             scale(unit, unit, Offset.Zero)
         }) {
-            val length = stream.bottom - ICON_TOP
             val sky = (bowl.bottom + 2f) - size.height / unit // The top of the canvas, in icon units.
-            val shift = if (stage <= REST) (sky - stream.bottom) * (REST - stage) else length * (stage - REST)
+            val length = stream.bottom - sky
+            val shift = length * (stage - REST)
             drawPath(inside.first, inside.second)
             clipRect(left = stream.left, top = sky, right = stream.right, bottom = stream.bottom) {
                 translate(top = shift) {
-                    drawRect(band.second, Offset(stream.left, ICON_TOP), Size(stream.width, length))
-                    drawPath(word.first, word.second)
+                    drawRect(bandColor, Offset(stream.left, sky), Size(stream.width, length))
+                    drawPath(word.first, wordColor)
                 }
             }
             drawPath(front.first, front.second)

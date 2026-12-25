@@ -37,7 +37,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -57,18 +56,20 @@ import kz.halalcheck.R
 import kz.halalcheck.data.Language
 import kz.halalcheck.data.Madhab
 import kz.halalcheck.data.Status
+import kz.halalcheck.ui.BigText
 import kz.halalcheck.ui.ButtonWidth
+import kz.halalcheck.ui.Card
 import kz.halalcheck.ui.Edge
 import kz.halalcheck.ui.IconDisc
 import kz.halalcheck.ui.Icons
+import kz.halalcheck.ui.Margin
 import kz.halalcheck.ui.OptionRow
 import kz.halalcheck.ui.PrimaryButton
-import kz.halalcheck.ui.RowDivider
-import kz.halalcheck.ui.StarLattice
 import kz.halalcheck.ui.StatusPill
 import kz.halalcheck.ui.centered
 import kz.halalcheck.ui.icon
 import kz.halalcheck.ui.label
+import kz.halalcheck.ui.look
 import kz.halalcheck.ui.palette
 import kz.halalcheck.ui.where
 
@@ -92,7 +93,6 @@ fun OnboardingScreen(vm: AppViewModel) {
     BackHandler(page > 0) { go(page - 1) }
 
     Box(Modifier.fillMaxSize()) {
-        if (intro) StarLattice(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 val keyStep = page == PAGES - 1
@@ -102,19 +102,15 @@ fun OnboardingScreen(vm: AppViewModel) {
             HorizontalPager(pager, Modifier.weight(1f)) { shown ->
                 when (shown) {
                     LANGUAGE -> Step(R.string.setup_language_title) {
-                        for (language in Language.entries) {
-                            OptionRow(language.label, vm.language == language, { vm.choose(language) })
-                            RowDivider()
-                        }
+                        Card { for (language in Language.entries) OptionRow(language.label, vm.language == language, { vm.choose(language) }, last = language == Language.entries.last()) }
                     }
                     NOTICE -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centered().padding(bottom = 20.dp)) { Notice() }
                     2 -> Intro(R.string.intro_search_title, R.string.intro_search_text, subtitle = true) { SearchPicture() }
                     3 -> Intro(R.string.intro_barcode_title, R.string.intro_barcode_text) { BarcodePicture() }
                     4 -> Intro(R.string.intro_photo_title, R.string.intro_photo_text) { PhotoPicture() }
                     MADHAB -> Step(R.string.setup_madhab_title, R.string.setup_madhab_text) {
-                        for (madhab in Madhab.entries) {
-                            OptionRow(stringResource(madhab.label), vm.madhab == madhab, { vm.choose(madhab) }, stringResource(madhab.where))
-                            RowDivider()
+                        Card {
+                            for (madhab in Madhab.entries) OptionRow(stringResource(madhab.label), vm.madhab == madhab, { vm.choose(madhab) }, stringResource(madhab.where), madhab == Madhab.entries.last())
                         }
                     }
                     else -> Step(R.string.setup_key_title, R.string.setup_key_text) { AiSetup(vm) }
@@ -128,7 +124,7 @@ fun OnboardingScreen(vm: AppViewModel) {
                     if (page == NOTICE) vm.acceptNotice()
                     if (last) vm.finishOnboarding() else go(page + 1)
                 },
-                Modifier.padding(horizontal = Edge, vertical = 16.dp).centered(ButtonWidth),
+                Modifier.padding(horizontal = Margin).padding(top = 16.dp, bottom = 12.dp).centered(ButtonWidth),
             )
         }
     }
@@ -139,7 +135,7 @@ private fun Dots(page: Int) {
     Row(Modifier.fillMaxWidth().padding(top = 14.dp).clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
         repeat(PAGES) { i ->
             val width by animateDpAsState(if (i == page) 22.dp else 7.dp, label = "dot")
-            val color by animateColorAsState(if (i == page) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, label = "dot")
+            val color by animateColorAsState(if (i == page) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f), label = "dot")
             Box(Modifier.size(width, 7.dp).clip(CircleShape).background(color))
         }
     }
@@ -148,17 +144,17 @@ private fun Dots(page: Int) {
 @Composable
 private fun Intro(title: Int, text: Int, subtitle: Boolean = false, picture: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centered(ButtonWidth).padding(horizontal = 32.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centered(ButtonWidth).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         if (subtitle) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.app_subtitle), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
         }
         Box(Modifier.height(240.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) { picture() }
         Spacer(Modifier.height(24.dp))
-        Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        BigText(stringResource(title), 38, 3, Modifier.fillMaxWidth().semantics { heading() }, align = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
         Text(stringResource(text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
@@ -167,7 +163,7 @@ private fun Intro(title: Int, text: Int, subtitle: Boolean = false, picture: @Co
 @Composable
 private fun Step(title: Int, text: Int? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).centered().padding(bottom = 20.dp)) {
-        Text(stringResource(title), Modifier.padding(horizontal = Edge).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+        BigText(stringResource(title), 42, 3, Modifier.padding(horizontal = Edge).fillMaxWidth().semantics { heading() })
         if (text != null) Text(stringResource(text), Modifier.padding(start = Edge, end = Edge, top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(16.dp))
         content()
@@ -176,24 +172,23 @@ private fun Step(title: Int, text: Int? = null, content: @Composable ColumnScope
 
 // Intro illustrations
 
-private val pictureShape = RoundedCornerShape(20.dp)
+private val pictureShape = RoundedCornerShape(24.dp)
 
 @Composable
 private fun SearchPicture() {
     Column(Modifier.width(264.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val card = Modifier.fillMaxWidth().shadow(10.dp, pictureShape, ambientColor = MaterialTheme.colorScheme.primary, spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-        Row(card.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        val card = Modifier.fillMaxWidth().clip(pictureShape).background(MaterialTheme.colorScheme.surface)
+        Row(card.border(1.5.dp, MaterialTheme.colorScheme.onSurface, pictureShape).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Search, contentDescription = null)
             Text("E120", Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleLarge)
-            Box(Modifier.padding(start = 3.dp).size(2.dp, 24.dp).background(palette.gold))
+            Box(Modifier.padding(start = 3.dp).size(2.dp, 24.dp).background(MaterialTheme.colorScheme.onSurface))
         }
         Row(card.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("E120", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                Text("E120", style = MaterialTheme.typography.titleMedium)
                 Box(Modifier.size(72.dp, 8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant))
             }
-            StatusPill(Status.HARAM)
+            StatusPill(Status.HARAM.look())
         }
     }
 }
@@ -201,9 +196,9 @@ private fun SearchPicture() {
 @Composable
 private fun BarcodePicture() {
     val ink = MaterialTheme.colorScheme.onSurface
-    val corner = palette.gold
+    val corner = MaterialTheme.colorScheme.primary
     Box(Modifier.size(250.dp, 190.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(206.dp, 146.dp).shadow(10.dp, pictureShape, spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)).background(MaterialTheme.colorScheme.surfaceContainerLowest))
+        Box(Modifier.size(206.dp, 146.dp).clip(pictureShape).background(MaterialTheme.colorScheme.surface))
         Canvas(Modifier.size(150.dp, 86.dp)) {
             val unit = size.width / 41
             var x = 0f
@@ -235,8 +230,7 @@ private fun BarcodePicture() {
 private fun PhotoPicture() {
     Box(Modifier.size(230.dp, 220.dp), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(186.dp).shadow(10.dp, pictureShape, spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(20.dp),
+            Modifier.width(196.dp).clip(pictureShape).background(MaterialTheme.colorScheme.surface).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             for ((width, status) in listOf(98 to Status.HALAL, 78 to Status.HALAL, 108 to Status.MUSHBOOH, 64 to Status.HALAL)) {
@@ -251,8 +245,8 @@ private fun PhotoPicture() {
         }
         Box(
             Modifier.align(Alignment.BottomEnd).offset(6.dp, 16.dp).size(64.dp).border(4.dp, MaterialTheme.colorScheme.background, CircleShape).padding(4.dp)
-                .clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                .clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Camera, contentDescription = null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onPrimary) }
+        ) { Icon(Icons.Camera, contentDescription = null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
     }
 }

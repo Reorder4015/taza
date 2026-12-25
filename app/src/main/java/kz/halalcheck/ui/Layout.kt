@@ -1,5 +1,7 @@
 package kz.halalcheck.ui
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -25,20 +27,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import kz.halalcheck.AppViewModel
 import kz.halalcheck.R
 import kz.halalcheck.data.Item
 
 /** Longer lines than this are hard to read, so on a big screen a page is a column in the middle. */
-private val PageWidth = 640.dp
+val PageWidth = 640.dp
 
 /** Any wider, and a button stops looking like one. */
 val ButtonWidth = 440.dp
@@ -50,6 +55,34 @@ fun hasTwoPanes() = LocalWindowInfo.current.containerDpSize.width >= 840.dp
 /** A phone on its side: so little height that bars have to share a line. */
 @Composable
 fun isLow() = LocalWindowInfo.current.containerDpSize.height < 480.dp
+
+/** On a phone the colored top of an answer reaches the edges of the screen. On anything wider it is a card like the others. */
+@Composable
+fun isPhoneWide() = LocalWindowInfo.current.containerDpSize.width <= PageWidth
+
+private var clockOwner: Any? = null
+
+/** On a page that looks different from the rest of the app at the top: [dark] draws the clock and battery in black. [bottom] is for the phone's own bar. */
+@Composable
+fun ClockShade(dark: Boolean, bottom: Boolean = false) {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window ?: return
+    val night = isSystemInDarkTheme()
+    DisposableEffect(dark, bottom, night) {
+        val me = Any()
+        val bars = WindowCompat.getInsetsController(window, view)
+        clockOwner = me
+        bars.isAppearanceLightStatusBars = dark
+        bars.isAppearanceLightNavigationBars = if (bottom) dark else !night
+        // While one page fades into the next both are there, and the one that is leaving mustn't have the last word.
+        onDispose {
+            if (clockOwner === me) {
+                bars.isAppearanceLightStatusBars = !night
+                bars.isAppearanceLightNavigationBars = !night
+            }
+        }
+    }
+}
 
 /** As wide as there is room for, up to [width], and in the middle of what is left. */
 fun Modifier.centered(width: Dp = PageWidth) = fillMaxWidth().wrapContentWidth().widthIn(max = width).fillMaxWidth()

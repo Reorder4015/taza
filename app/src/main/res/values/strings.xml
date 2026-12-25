@@ -99,8 +99,6 @@
     <string name="verdict_conflict_text">It has a halal label, but one ingredient is haram in your madhab.</string>
     <string name="verdict_unknown">Could not read or identify</string>
     <string name="verdict_unknown_text">Try again closer and with more light, with the whole ingredient list or the barcode in the frame.</string>
-    <string name="section_haram">Haram</string>
-    <string name="section_doubtful">Doubtful</string>
     <string name="section_fine">Checked, no concern</string>
     <string name="unknown_code">Not on the source list, so it can\'t be called halal.</string>
     <string name="ingredients">Ingredients</string>
@@ -164,7 +162,6 @@
     <string name="widget_medium_name">Taza: search and scan</string>
     <string name="widget_small_text">Opens the search with the keyboard ready.</string>
     <string name="widget_medium_text">Search, scan a barcode or take a photo in one tap.</string>
-    <string name="examples">Examples</string>
     <string name="pick_ingredient">Pick an ingredient to read about it.</string>
     <string name="abc">ABC</string>
     <string name="keyboard_letters">Letter keyboard</string>
@@ -185,7 +182,6 @@
     <string name="status_likely_haram_text">Very doubtful, most likely haram</string>
     <string name="verdict_likely_haram">Contains ingredients that are most likely haram</string>
     <string name="verdict_likely_haram_text">Best avoided, unless the maker confirms a halal source or the package has a halal certificate.</string>
-    <string name="section_likely_haram">Most likely haram</string>
     <string name="typical_item">Not seen in the photo. AI expects it in a product like this, so check the package or the leaflet</string>
     <string name="read_from_package">Read from the package</string>
     <string name="verdict_front_only_text">Only the outside of the package could be read. The ingredient list wasn\'t in the photo, and the product isn\'t in the product database. Take a photo of the ingredient list or the barcode.</string>
@@ -252,4 +248,8 @@
     <string name="ai_busy">The AI service was overloaded, so this took longer than usual.</string>
     <string name="found_not_enough">That is how it\'s usually made, but nothing says so about this very product.</string>
     <string name="still_doubtful_text">AI looked deeper, but a doubt remains. Ask the maker, look for a halal certificate, or leave it.</string>
+    <string name="home_question">Is it\nhalal?</string>
+    <string name="reading_label">Reading the label</string>
+    <string name="word_unknown">Not clear</string>
+    <string name="word_looks_halal">Looks halal</string>
 </resources>

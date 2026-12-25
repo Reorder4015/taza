@@ -7,6 +7,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -27,9 +28,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -37,7 +39,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,6 +55,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -61,10 +66,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -79,12 +88,9 @@ import kz.halalcheck.ScanMode
 import kz.halalcheck.ScanState
 import kz.halalcheck.Screen
 import kz.halalcheck.SearchProblem
-import kz.halalcheck.ai.AiPrompt
 import kz.halalcheck.ai.Question
-import kz.halalcheck.data.Front
 import kz.halalcheck.data.Item
 import kz.halalcheck.data.Match
-import kz.halalcheck.data.Report
 import kz.halalcheck.data.Status
 import kz.halalcheck.data.Vegetarian
 import kz.halalcheck.data.Verdict
@@ -92,83 +98,103 @@ import kz.halalcheck.data.WebPage
 import kz.halalcheck.data.title
 import kz.halalcheck.net.OpenFoodFacts
 import kz.halalcheck.net.Product
+import kz.halalcheck.ui.AppButton
+import kz.halalcheck.ui.BigText
 import kz.halalcheck.ui.ButtonWidth
+import kz.halalcheck.ui.Card
+import kz.halalcheck.ui.ClockShade
 import kz.halalcheck.ui.Edge
 import kz.halalcheck.ui.IconDisc
 import kz.halalcheck.ui.Icons
+import kz.halalcheck.ui.Inset
 import kz.halalcheck.ui.ListWithDetails
-import kz.halalcheck.ui.Panel
+import kz.halalcheck.ui.Margin
 import kz.halalcheck.ui.PouringIcon
 import kz.halalcheck.ui.PrimaryButton
-import kz.halalcheck.ui.RowDivider
 import kz.halalcheck.ui.SecondaryButton
 import kz.halalcheck.ui.SectionTitle
 import kz.halalcheck.ui.StatusRow
 import kz.halalcheck.ui.TopBar
 import kz.halalcheck.ui.centered
 import kz.halalcheck.ui.clearedText
+import kz.halalcheck.ui.explanation
 import kz.halalcheck.ui.foundText
 import kz.halalcheck.ui.hasTwoPanes
 import kz.halalcheck.ui.icon
 import kz.halalcheck.ui.isLow
+import kz.halalcheck.ui.isPhoneWide
 import kz.halalcheck.ui.itemNote
 import kz.halalcheck.ui.label
 import kz.halalcheck.ui.look
 import kz.halalcheck.ui.palette
+import kz.halalcheck.ui.safeSides
+import kz.halalcheck.ui.tint
+import kz.halalcheck.ui.word
 import okhttp3.Request
 
+/** Takes care of the edges of the screen itself, because the color of the waiting page reaches them. */
 @Composable
 fun ResultScreen(vm: AppViewModel) {
-    // With room beside the result, the ingredient that matters most is open from the start.
-    val item = vm.sheet ?: (vm.scan as? ScanState.Done)?.report?.run { flagged + fine }?.firstOrNull()
-    ListWithDetails(vm, hasTwoPanes() && item != null, item) { open -> Result(vm, open) }
-}
-
-@Composable
-private fun Result(vm: AppViewModel, open: Item?) {
-    Column(Modifier.fillMaxSize()) {
-        TopBar("", vm::back)
-        AnimatedContent(vm.scan, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it::class }, label = "result") { state ->
-            when (state) {
-                is ScanState.Loading -> if (state.mode == ScanMode.BARCODE && state.web == null) LoadingProduct() else LoadingPhoto(state.read, state.web)
-                is ScanState.NotFound -> NotFound(vm, state)
-                is ScanState.Failed -> Failed(vm, state)
-                is ScanState.Done -> Done(vm, state, open)
+    AnimatedContent(vm.scan, transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(100)) }, contentKey = { it::class }, label = "result") { state ->
+        if (state is ScanState.Loading) return@AnimatedContent Loading(state, vm::back)
+        // With room beside the result, the ingredient that matters most is open from the start.
+        val item = vm.sheet ?: (state as? ScanState.Done)?.report?.run { flagged + fine }?.firstOrNull()
+        Box(Modifier.safeSides()) {
+            ListWithDetails(vm, hasTwoPanes() && item != null, item) { open ->
+                if (state is ScanState.Done) Done(vm, state, open)
+                else Column {
+                    TopBar("", vm::back)
+                    if (state is ScanState.NotFound) NotFound(vm, state)
+                    if (state is ScanState.Failed) Failed(vm, state)
+                }
             }
         }
     }
 }
 
+/** The word "halal" pours into the bowl, and below it the label appears word by word while the model reads it, so the wait is not a blank one. */
 @Composable
-private fun LoadingProduct() {
-    Column(Modifier.fillMaxSize().padding(bottom = 96.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        CircularProgressIndicator(Modifier.size(44.dp), strokeWidth = 3.dp)
-        Text(stringResource(R.string.checking_product), Modifier.padding(top = 24.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
+private fun Loading(state: ScanState.Loading, onCancel: () -> Unit) {
+    ClockShade(dark = false, bottom = true)
+    val read = state.read
+    val web = state.web
+    val product = state.mode == ScanMode.BARCODE && web == null
+    val words = read?.ingredients.orEmpty()
+    val title = when {
+        product -> R.string.checking_product
+        web != null -> R.string.searching_web
+        read?.complete == true -> R.string.checking_ingredients
+        words.isNotBlank() -> R.string.reading_label
+        else -> R.string.checking_photo
     }
-}
-
-@Composable
-private fun LoadingPhoto(read: AiPrompt.Progress?, web: String?) {
-    val text = @Composable { modifier: Modifier, arrangement: Arrangement.Vertical ->
-        Column(modifier.padding(horizontal = 32.dp), arrangement, Alignment.CenterHorizontally) {
+    val text = @Composable { modifier: Modifier, lines: Int ->
+        Column(modifier) {
+            BigText(stringResource(title), 46, 3, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, color = palette.onForest)
+            val cursor = palette.onForest
             Text(
-                stringResource(if (web != null) R.string.searching_web else if (read?.complete == true) R.string.checking_ingredients else R.string.checking_photo),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
-            )
-            // The label appears word by word while the model reads it, so the wait is not a blank one.
-            Text(
-                web?.let { stringResource(R.string.searching_web_text, it) } ?: read?.ingredients?.takeIf(String::isNotBlank) ?: stringResource(R.string.checking_photo_text),
-                Modifier.padding(top = 10.dp).clearAndSetSemantics {}, maxLines = 10, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                when {
+                    web != null -> AnnotatedString(stringResource(R.string.searching_web_text, web))
+                    words.isBlank() -> AnnotatedString(if (product) "" else stringResource(R.string.checking_photo_text))
+                    else -> buildAnnotatedString { append(words); if (read?.complete != true) withStyle(SpanStyle(color = cursor)) { append(" |") } }
+                },
+                Modifier.padding(top = 14.dp).clearAndSetSemantics {}, minLines = 3, maxLines = lines, overflow = TextOverflow.StartEllipsis,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 24.sp), color = Color.White,
             )
         }
     }
-    if (isLow()) Row(Modifier.fillMaxSize().navigationBarsPadding()) {
-        PouringIcon(Modifier.weight(1f).fillMaxHeight().padding(bottom = 16.dp))
-        text(Modifier.weight(1f).fillMaxHeight(), Arrangement.Center)
-    } else Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        PouringIcon(Modifier.weight(1f).fillMaxWidth())
-        text(Modifier.weight(0.8f).fillMaxWidth().padding(top = 20.dp), Arrangement.Top)
+    val cancel = @Composable { modifier: Modifier -> AppButton(stringResource(R.string.cancel), onCancel, modifier, null, true, palette.forestButton, Color.White, FontWeight.SemiBold) }
+    Box(Modifier.fillMaxSize().background(palette.forest).safeSides()) {
+        if (isLow()) Row(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 12.dp)) {
+            PouringIcon(Modifier.weight(1f).fillMaxHeight(), palette.onForest, palette.forest)
+            Column(Modifier.weight(1f).fillMaxHeight().statusBarsPadding().padding(end = Edge, top = 12.dp)) {
+                text(Modifier.weight(1f).verticalScroll(rememberScrollState()), 5)
+                cancel(Modifier.fillMaxWidth())
+            }
+        } else Column(Modifier.fillMaxSize().navigationBarsPadding().centered().padding(bottom = 12.dp)) {
+            PouringIcon(Modifier.weight(1f).fillMaxWidth(), palette.onForest, palette.forest)
+            text(Modifier.padding(horizontal = Edge).padding(top = 40.dp), 6)
+            cancel(Modifier.padding(horizontal = Margin).padding(top = 24.dp).centered(ButtonWidth))
+        }
     }
 }
 
@@ -177,12 +203,12 @@ private fun LoadingPhoto(read: AiPrompt.Progress?, web: String?) {
 fun Message(icon: ImageVector, title: String, text: String, header: @Composable (() -> Unit)? = null, buttons: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().centered().padding(horizontal = 24.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         header?.invoke()
-        Spacer(Modifier.height(56.dp))
+        Spacer(Modifier.height(40.dp))
         Box(Modifier.size(88.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        Text(title, Modifier.padding(top = 24.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Text(text, Modifier.padding(top = 8.dp, bottom = 28.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        BigText(title, 34, 4, Modifier.padding(top = 24.dp).semantics { heading() }, MaterialTheme.typography.displaySmall, align = TextAlign.Center)
+        Text(text, Modifier.padding(top = 12.dp, bottom = 28.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Column(Modifier.centered(ButtonWidth), verticalArrangement = Arrangement.spacedBy(10.dp), content = buttons)
     }
 }
@@ -196,7 +222,7 @@ private fun NotFound(vm: AppViewModel, state: ScanState.NotFound) {
         Icons.Barcode,
         stringResource(if (product == null) R.string.not_found_title else R.string.no_ingredients_title),
         problem ?: stringResource(if (!hasKey) R.string.not_found_text_no_key else if (state.searched) R.string.web_nothing_text else R.string.not_found_text),
-        header = product?.takeIf { it.name.isNotBlank() }?.let { { ProductHeader(it) } },
+        header = product?.takeIf { it.name.isNotBlank() }?.let { { ProductTitle(it, null, MaterialTheme.colorScheme.onBackground) } },
     ) {
         val again = stringResource(R.string.scan_again)
         if (hasKey) {
@@ -238,19 +264,33 @@ private fun Failed(vm: AppViewModel, state: ScanState.Failed) {
 private fun Done(vm: AppViewModel, state: ScanState.Done, open: Item?) {
     val report = state.report
     val fromPhoto = state.mode == ScanMode.PHOTO
-    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            state.product?.let { ProductHeader(it, state.found) } ?: report.front?.takeIf { fromPhoto }?.let { FrontHeader(it) }
-            VerdictCard(vm, state, front = fromPhoto && report.front != null)
+    val scroll = rememberScrollState()
+    // On a phone the color of the verdict fills the top of the screen. The bar keeps it, and the verdict, when the rest is scrolled away.
+    val filled = isPhoneWide()
+    val tint = report.verdict.tint()
+    if (filled) ClockShade(dark = true)
+    var top by remember { mutableIntStateOf(Int.MAX_VALUE) }
+    val past by remember { derivedStateOf { scroll.value > top } }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(
+            if (past) stringResource(report.verdict.word) else "", vm::back, if (filled) Modifier.background(tint.bold) else Modifier,
+            if (filled) palette.ink else MaterialTheme.colorScheme.onBackground,
+            if (filled) Color.White else MaterialTheme.colorScheme.surface, if (filled) palette.ink else MaterialTheme.colorScheme.onSurface,
+        )
+        Column(Modifier.weight(1f).verticalScroll(scroll).padding(bottom = 8.dp)) {
+            Answer(
+                vm, state, front = fromPhoto && report.front != null,
+                (if (filled) Modifier.clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)) else Modifier.padding(horizontal = Margin).clip(MaterialTheme.shapes.extraLarge))
+                    .background(tint.bold).onSizeChanged { top = it.height * 2 / 3 }.padding(top = if (filled) 0.dp else 18.dp),
+            )
+            if (report.medicine && report.flagged.isNotEmpty()) MedicineNote()
+            ItemCard(null, report.haram + report.likelyHaram + report.doubtful, vm, open)
             if (vm.aiProvider != null) DeeperSearch(vm, state)
             SearchNote(state)
-            if (report.medicine && report.flagged.isNotEmpty()) MedicineNote()
-            ItemSection(stringResource(R.string.section_haram), report.haram, vm, open)
-            ItemSection(stringResource(R.string.section_likely_haram), report.likelyHaram, vm, open)
-            ItemSection(stringResource(R.string.section_doubtful), report.doubtful, vm, open)
-            ItemSection(stringResource(R.string.status_ai_halal), report.fine.filter { it.byAi }, vm, open)
-            ItemSection(stringResource(R.string.section_fine), report.fine.filterNot { it.byAi }, vm, open)
-            if (report.ingredientsText.isNotBlank()) IngredientsCard(report.ingredientsText)
+            ItemCard(stringResource(R.string.status_ai_halal), report.fine.filter { it.byAi }, vm, open)
+            ItemCard(stringResource(R.string.section_fine), report.fine.filterNot { it.byAi }, vm, open)
+            if (report.ingredientsText.isNotBlank()) FoldingCard(stringResource(R.string.ingredients), report.ingredientsText)
+            report.front?.text?.takeIf { fromPhoto && it.isNotBlank() }?.let { FoldingCard(stringResource(R.string.read_from_package), it) }
             val note = listOfNotNull(
                 state.product?.let { stringResource(R.string.off_note) },
                 state.ai?.let { stringResource(R.string.ai_note, it.model.label, it.seconds) },
@@ -262,7 +302,7 @@ private fun Done(vm: AppViewModel, state: ScanState.Done, open: Item?) {
         PrimaryButton(
             stringResource(R.string.scan_again),
             { vm.startScan(if (fromPhoto) ScanMode.PHOTO else ScanMode.BARCODE) },
-            Modifier.padding(horizontal = Edge, vertical = 12.dp).centered(ButtonWidth), if (fromPhoto) Icons.Camera else Icons.Barcode,
+            Modifier.navigationBarsPadding().padding(horizontal = Margin).padding(top = 8.dp, bottom = 12.dp).centered(ButtonWidth), if (fromPhoto) Icons.Camera else Icons.Barcode,
         )
     }
 }
@@ -290,62 +330,57 @@ private fun ReportRow(state: ScanState.Done) {
     ) { Text(stringResource(R.string.report_wrong)) }
 }
 
+/** The verdict in the largest letters, with the product above it and the reason below. */
 @Composable
-private fun VerdictCard(vm: AppViewModel, state: ScanState.Done, front: Boolean) {
+private fun Answer(vm: AppViewModel, state: ScanState.Done, front: Boolean, modifier: Modifier) {
     val report = state.report
-    val (tint, icon) = when (report.verdict) {
-        Verdict.CERTIFIED -> palette.halal to Icons.Star
-        Verdict.LOOKS_HALAL -> palette.halal to Icons.Check
-        Verdict.AI_HALAL -> palette.ai to Icons.Sparkle
-        Verdict.DOUBTFUL -> palette.mushbooh to Icons.Question
-        Verdict.LIKELY_HARAM -> palette.likelyHaram to Icons.Alert
-        Verdict.HARAM -> palette.haram to Icons.Cross
-        Verdict.UNKNOWN -> palette.neutral to Icons.Question
-    }
+    val ink = palette.ink
     // The photo didn't show the ingredients, but the product database may still have them.
     val open = report.verdict == Verdict.UNKNOWN && state.pending == Pending.RECORD
     val title = when {
-        open -> R.string.looking_online
+        open -> null
         // Another product looks halal, which says less about the one in hand.
-        report.verdict == Verdict.AI_HALAL && state.web?.match == Match.SIMILAR -> R.string.web_similar_fine
+        report.verdict == Verdict.AI_HALAL -> if (state.web?.match == Match.SIMILAR) R.string.web_similar_fine else null
         // Nothing was read off the package and nothing was found either, or only the model's memory speaks for the product.
         report.verdict != Verdict.UNKNOWN || state.unknown == null -> report.verdict.label
         state.web != null -> R.string.memory_fine_title
         else -> R.string.web_nothing_title
     }
-    Panel(tint.container) {
-        Column(Modifier.padding(18.dp).animateContentSize().semantics { liveRegion = LiveRegionMode.Polite }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconDisc(icon, tint, 48.dp)
-                Spacer(Modifier.width(14.dp))
-                Column {
-                    Text(stringResource(title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = tint.content)
-                    Text(stringResource(R.string.madhab_value, stringResource(vm.madhab.label)), style = MaterialTheme.typography.bodySmall, color = tint.content)
-                }
-            }
-            val text = when {
-                open -> null
-                report.verdict == Verdict.HARAM && report.certified -> stringResource(R.string.verdict_conflict_text)
-                report.verdict == Verdict.CERTIFIED -> stringResource(R.string.verdict_certified_text)
-                report.verdict == Verdict.UNKNOWN && state.searched != null -> stringResource(if (state.web != null) R.string.memory_fine_text else R.string.web_nothing_text)
-                report.verdict == Verdict.UNKNOWN && report.medicine -> stringResource(R.string.medicine_front_text)
-                report.verdict == Verdict.UNKNOWN && front -> stringResource(R.string.verdict_front_only_text)
-                report.verdict == Verdict.UNKNOWN -> stringResource(R.string.verdict_unknown_text)
-                report.verdict == Verdict.AI_HALAL -> listOfNotNull(stringResource(if (state.doubts == null) R.string.ai_halal_web_text else R.string.ai_halal_text), report.explanation).joinToString(" ")
-                // "Best avoided" is no advice to give about a medicine. MedicineNote says what to do instead.
-                report.verdict == Verdict.LIKELY_HARAM && report.medicine -> report.explanation
-                report.verdict == Verdict.LIKELY_HARAM -> listOfNotNull(stringResource(R.string.verdict_likely_haram_text), report.explanation).joinToString(" ")
-                report.verdict == Verdict.DOUBTFUL && state.doubts != null -> stringResource(R.string.still_doubtful_text)
-                // The mark decided, so that is what the shopper should hear, whatever the model said.
-                report.markDecided && report.verdict != Verdict.HARAM ->
-                    stringResource(if (report.vegetarian == Vegetarian.VEGAN) R.string.vegan_text else R.string.vegetarian_text)
-                else -> report.explanation
-            }
-            if (text != null) Text(text, Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyLarge, color = tint.content)
-            if (state.pending != null) Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(18.dp), color = tint.content, strokeWidth = 2.dp)
-                Text(stringResource(if (open) R.string.checking_photo_text else if (state.pending == Pending.AI) R.string.ai_finishing else R.string.looking_online), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, color = tint.content)
-            }
+    Column(modifier.fillMaxWidth().padding(start = Edge, end = Edge, top = 8.dp, bottom = 22.dp).animateContentSize().semantics { liveRegion = LiveRegionMode.Polite }) {
+        val product = state.product
+        if (product != null) ProductTitle(product, state.found, ink)
+        else report.front?.name?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        BigText(
+            stringResource(if (open) R.string.looking_online else report.verdict.word), if (open) 40 else 56, 3,
+            Modifier.padding(top = 2.dp).fillMaxWidth().semantics { heading() }, color = ink,
+        )
+        if (title != null && !open) Text(stringResource(title), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = ink)
+        val text = when {
+            open -> null
+            report.verdict == Verdict.HARAM && report.certified -> stringResource(R.string.verdict_conflict_text)
+            report.verdict == Verdict.CERTIFIED -> stringResource(R.string.verdict_certified_text)
+            report.verdict == Verdict.UNKNOWN && state.searched != null -> stringResource(if (state.web != null) R.string.memory_fine_text else R.string.web_nothing_text)
+            report.verdict == Verdict.UNKNOWN && report.medicine -> stringResource(R.string.medicine_front_text)
+            report.verdict == Verdict.UNKNOWN && front -> stringResource(R.string.verdict_front_only_text)
+            report.verdict == Verdict.UNKNOWN -> stringResource(R.string.verdict_unknown_text)
+            report.verdict == Verdict.AI_HALAL -> listOfNotNull(stringResource(if (state.doubts == null) R.string.ai_halal_web_text else R.string.ai_halal_text), report.explanation).joinToString(" ")
+            // "Best avoided" is no advice to give about a medicine. MedicineNote says what to do instead.
+            report.verdict == Verdict.LIKELY_HARAM && report.medicine -> report.explanation
+            report.verdict == Verdict.LIKELY_HARAM -> listOfNotNull(stringResource(R.string.verdict_likely_haram_text), report.explanation).joinToString(" ")
+            report.verdict == Verdict.DOUBTFUL && state.doubts != null -> stringResource(R.string.still_doubtful_text)
+            // The mark decided, so that is what the shopper should hear, whatever the model said.
+            report.markDecided && report.verdict != Verdict.HARAM ->
+                stringResource(if (report.vegetarian == Vegetarian.VEGAN) R.string.vegan_text else R.string.vegetarian_text)
+            else -> report.explanation
+        }
+        if (text != null) Text(text, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = ink)
+        Text(stringResource(R.string.madhab_value, stringResource(vm.madhab.label)), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = ink)
+        if (state.pending != null) Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(18.dp), color = ink, strokeWidth = 2.dp)
+            Text(
+                stringResource(if (open) R.string.checking_photo_text else if (state.pending == Pending.AI) R.string.ai_finishing else R.string.looking_online), Modifier.padding(start = 10.dp),
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ink,
+            )
         }
     }
 }
@@ -355,20 +390,25 @@ private fun VerdictCard(vm: AppViewModel, state: ScanState.Done, front: Boolean)
 private fun DeeperSearch(vm: AppViewModel, state: ScanState.Done) {
     val question = state.searching ?: state.question ?: return
     val about = question == Question.INGREDIENTS
-    if (state.searching != null) Panel(palette.ai.container, Modifier.padding(top = 10.dp)) {
-        Row(Modifier.padding(18.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-            CircularProgressIndicator(Modifier.size(24.dp), color = palette.ai.content, strokeWidth = 2.5.dp)
-            Column(Modifier.padding(start = 14.dp)) {
-                Text(stringResource(R.string.searching_web), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.ai.content)
-                Text(stringResource(if (about) R.string.searching_ingredients else R.string.searching_doubts), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = palette.ai.content)
+    val waiting = state.searching != null
+    val text = when {
+        waiting -> if (about) R.string.searching_ingredients else R.string.searching_doubts
+        else -> if (about) R.string.search_deeper_ingredients else R.string.search_deeper_doubts
+    }
+    Card(Modifier.padding(top = 10.dp)) {
+        Row(
+            (if (waiting) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier.clickable(role = Role.Button, onClick = vm::searchDeeper))
+                .fillMaxWidth().padding(horizontal = Inset, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (waiting) Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp), color = palette.ai.content, strokeWidth = 3.dp) }
+            else IconDisc(Icons.Sparkle, palette.ai, 38.dp)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(if (waiting) R.string.searching_web else R.string.search_deeper), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(text), Modifier.padding(top = 1.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (!waiting) Icon(Icons.Forward, contentDescription = null, Modifier.size(20.dp))
         }
-    } else Column(Modifier.padding(horizontal = Edge).padding(top = 14.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        SecondaryButton(stringResource(R.string.search_deeper), vm::searchDeeper, Modifier.centered(ButtonWidth), Icons.Sparkle)
-        Text(
-            stringResource(if (about) R.string.search_deeper_ingredients else R.string.search_deeper_doubts), Modifier.padding(top = 8.dp),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-        )
     }
 }
 
@@ -387,13 +427,13 @@ private fun SearchNote(state: ScanState.Done) {
         Sources(stringResource(title), "", stringResource(if (doubts.pages.isEmpty()) R.string.memory_note else R.string.doubts_note), doubts.pages, doubts.suggestions)
     }
     state.problem?.let { problem ->
-        Panel(palette.neutral.container, Modifier.padding(top = 10.dp)) {
-            Column(Modifier.padding(18.dp)) {
+        Card(Modifier.padding(top = 10.dp)) {
+            Column(Modifier.padding(Inset)) {
                 Text(
                     stringResource(if (problem.error == ScanError.NO_INTERNET) R.string.err_no_internet_title else if (problem.found != null) R.string.search_unread_title else R.string.search_failed_title),
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.neutral.content,
+                    style = MaterialTheme.typography.titleMedium,
                 )
-                Text(problemText(problem), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = palette.neutral.content)
+                Text(problemText(problem), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
             }
         }
         problem.found?.let { Sources(stringResource(R.string.found_pages), "", stringResource(R.string.found_pages_note), it.pages, it.suggestions) }
@@ -403,7 +443,7 @@ private fun SearchNote(state: ScanState.Done) {
         val query = if (state.unknown != null) state.name + " " + stringResource(R.string.search_web_word) else (listOf(state.name) + state.report.open.take(3).map { it.label } + "halal").joinToString(" ")
         SecondaryButton(
             stringResource(R.string.search_web), { links.openSafely("https://www.google.com/search?q=" + Uri.encode(query.trim())) },
-            Modifier.padding(horizontal = Edge, vertical = 12.dp).centered(ButtonWidth), Icons.Link,
+            Modifier.padding(horizontal = Margin).padding(top = 10.dp).centered(), Icons.Link,
         )
     }
 }
@@ -421,18 +461,18 @@ private fun problemText(problem: SearchProblem): String {
 @Composable
 private fun Sources(title: String, product: String, note: String, pages: List<WebPage>, suggestions: String?) {
     val links = LocalUriHandler.current
-    Panel(palette.neutral.container, Modifier.padding(top = 10.dp)) {
-        Column(Modifier.padding(vertical = 18.dp)) {
-            val inset = Modifier.padding(horizontal = 18.dp)
-            Text(title, inset, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = palette.neutral.content)
-            if (product.isNotBlank()) Text(product, inset.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = palette.neutral.content)
-            Text(note, inset.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = palette.neutral.content)
+    Card(Modifier.padding(top = 10.dp)) {
+        Column(Modifier.padding(vertical = 16.dp)) {
+            val inset = Modifier.padding(horizontal = Inset)
+            Text(title, inset, style = MaterialTheme.typography.titleMedium)
+            if (product.isNotBlank()) Text(product, inset.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge)
+            Text(note, inset.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
             for (page in pages) Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { links.openSafely(page.url) }.heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { links.openSafely(page.url) }.heightIn(min = 48.dp).padding(horizontal = Inset, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Link, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(page.title, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(page.title, Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             suggestions?.takeIf { pages.isNotEmpty() }?.let { SearchSuggestions(it, Modifier.padding(horizontal = 12.dp)) }
         }
@@ -462,70 +502,51 @@ private fun SearchSuggestions(html: String, modifier: Modifier) {
 /** Shown with every finding in a medicine, so that nobody drops a prescription because of it. */
 @Composable
 private fun MedicineNote() {
-    Panel(palette.neutral.container, Modifier.padding(top = 10.dp)) {
-        Text(stringResource(R.string.medicine_note), Modifier.padding(18.dp), style = MaterialTheme.typography.bodyMedium, color = palette.neutral.content)
-    }
+    Card(Modifier.padding(top = 10.dp)) { Text(stringResource(R.string.medicine_note), Modifier.padding(Inset), style = MaterialTheme.typography.bodyMedium) }
 }
 
 @Composable
-private fun ItemSection(title: String, items: List<Item>, vm: AppViewModel, open: Item?) {
+private fun ItemCard(title: String?, items: List<Item>, vm: AppViewModel, open: Item?) {
     if (items.isEmpty()) return
-    SectionTitle(title)
-    for (item in items) {
-        val detail = foundText(item) ?: if (item.alcoholRemains) stringResource(R.string.alcohol_remains) else itemNote(item, vm.language)
-        val printed = if (item.typical) stringResource(R.string.typical_item) else item.printed?.let { stringResource(R.string.on_label, it) }
-        val shown = if (item.cleared != null) clearedText(item.cleared) else detail.takeIf { item.status != Status.HALAL || item.byAi }
-        StatusRow(item.look(), AnnotatedString(item.label), listOfNotNull(printed, shown).joinToString(". ").ifEmpty { null }, detailLines = 7, open = item == open) { vm.sheet = item }
+    if (title != null) SectionTitle(title) else Spacer(Modifier.height(12.dp))
+    Card {
+        items.forEachIndexed { i, item ->
+            val detail = foundText(item) ?: if (item.alcoholRemains) stringResource(R.string.alcohol_remains) else itemNote(item, vm.language)
+            val printed = if (item.typical) stringResource(R.string.typical_item) else item.printed?.let { stringResource(R.string.on_label, it) }
+            val shown = if (item.cleared != null) clearedText(item.cleared) else detail.takeIf { item.status != Status.HALAL || item.byAi }
+            StatusRow(item.look(), item.label, listOfNotNull(printed, shown).joinToString(". ").ifEmpty { null }, last = i == items.lastIndex, open = item == open) { vm.sheet = item }
+        }
     }
 }
 
 @Composable
-private fun IngredientsCard(text: String) {
+private fun FoldingCard(title: String, text: String) {
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.padding(top = 12.dp).animateContentSize()) {
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.padding(horizontal = Edge, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.ingredients), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Icon(Icons.Forward, contentDescription = null, Modifier.size(20.dp).rotate(if (open) -90f else 90f), tint = MaterialTheme.colorScheme.outline)
+    Card(Modifier.padding(top = 10.dp)) {
+        Column(Modifier.animateContentSize()) {
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.padding(horizontal = Inset, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Icon(Icons.Forward, contentDescription = null, Modifier.size(20.dp).rotate(if (open) -90f else 90f))
+            }
+            if (open) Text(text, Modifier.padding(start = Inset, end = Inset, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium)
         }
-        if (open) Text(text, Modifier.padding(start = Edge, end = Edge, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium)
-        RowDivider()
     }
 }
 
-/** What the model read off a package when there is no product record: the name, the brand and the words on the front. */
+/** The product's name with its picture. [found] says how a photo led to this record. A match by name may be another version of the product. */
 @Composable
-private fun FrontHeader(front: Front) {
-    Column(Modifier.fillMaxWidth().padding(start = Edge, end = Edge, bottom = 16.dp)) {
-        Text(stringResource(R.string.read_from_package), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (front.name.isNotBlank()) Text(front.name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        if (front.text.isNotBlank()) Text(front.text, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** [found] says how a photo led to this record. A match by name may be another version of the product. */
-@Composable
-private fun ProductHeader(product: Product, found: Found? = null) {
-    Column(Modifier.fillMaxWidth().padding(start = Edge, end = Edge, bottom = 16.dp)) {
-        ProductTitle(product)
-        if (found != null) Text(
-            stringResource(if (found == Found.NAME) R.string.found_by_name else R.string.found_by_barcode),
-            Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall,
-            color = if (found == Found.NAME) palette.mushbooh.content else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun ProductTitle(product: Product) {
+private fun ProductTitle(product: Product, found: Found?, color: Color) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        val picture = product.imageUrl?.let { remotePicture(it) }
-        if (picture != null) {
-            Image(picture, contentDescription = null, Modifier.size(64.dp).clip(MaterialTheme.shapes.small).background(Color.White), contentScale = ContentScale.Fit)
-            Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(product.name.ifBlank { product.barcode }, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (product.brand.isNotBlank()) Text(product.brand, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (found != null) Text(
+                stringResource(if (found == Found.NAME) R.string.found_by_name else R.string.found_by_barcode), Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.bodySmall, fontWeight = if (found == Found.NAME) FontWeight.SemiBold else null, color = color,
+            )
         }
-        Column {
-            Text(product.name.ifBlank { product.barcode }, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (product.brand.isNotBlank()) Text(product.brand, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        product.imageUrl?.let { remotePicture(it) }?.let { picture ->
+            Image(picture, contentDescription = null, Modifier.padding(start = 14.dp).size(64.dp).clip(MaterialTheme.shapes.small).background(Color.White).padding(4.dp), contentScale = ContentScale.Fit)
         }
     }
 }

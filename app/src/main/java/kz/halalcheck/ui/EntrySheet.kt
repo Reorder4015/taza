@@ -8,10 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -39,7 +39,7 @@ fun EntrySheet(item: Item, madhab: Madhab, language: Language, onDismiss: () -> 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = expandedSheetState(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = Edge).padding(bottom = 24.dp)) {
             EntryDetails(item, madhab, language)
@@ -77,31 +77,25 @@ fun EntryDetails(item: Item, madhab: Madhab, language: Language) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     val asked = item.asked
+    val title = @Composable { text: String -> BigText(text, 34, 4, Modifier.fillMaxWidth().semantics { heading() }, MaterialTheme.typography.displaySmall, MaterialTheme.colorScheme.onSurface) }
     if (asked != null) {
         // An answer to a search: the word the user meant, and, if the list knew it after all, under which name.
-        Text(item.label, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-        if (entry != null) Text(stringResource(R.string.ask_matched, entry.name(language)), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = muted)
+        title(item.label)
+        if (entry != null) Text(stringResource(R.string.ask_matched, entry.name(language)), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = muted)
     } else {
         // Soy lecithin has no number of its own, but it is an E322.
-        entry?.run { codes.ifEmpty { resolves } }?.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(", "), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
-        Text(entry?.name(language) ?: item.label, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-        if (entry != null) Text(stringResource(entry.category.label), style = MaterialTheme.typography.bodyMedium, color = muted)
+        entry?.run { codes.ifEmpty { resolves } }?.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(", "), Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleMedium, color = muted) }
+        title(entry?.name(language) ?: item.label)
+        if (entry != null) Text(stringResource(entry.category.label), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = muted)
     }
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(16.dp))
 
     val look = item.look()
     val tint = look.tint
-    Row(
-        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(tint.container).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconDisc(look.icon, tint)
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(stringResource(look.label), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = tint.content)
-            Text(stringResource(look.explanation), style = MaterialTheme.typography.bodyMedium, color = tint.content)
-            Text(stringResource(R.string.madhab_value, stringResource(madhab.label)), style = MaterialTheme.typography.bodySmall, color = tint.content)
-        }
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(tint.bold).padding(horizontal = 18.dp, vertical = 16.dp)) {
+        BigText(stringResource(look.label), 30, 2, Modifier.fillMaxWidth(), MaterialTheme.typography.headlineMedium, palette.ink)
+        Text(stringResource(look.explanation), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = palette.ink)
+        Text(stringResource(R.string.madhab_value, stringResource(madhab.label)), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = palette.ink)
     }
 
     item.cleared?.let {
@@ -140,11 +134,10 @@ fun EntryDetails(item: Item, madhab: Madhab, language: Language) {
             SectionTitle(stringResource(R.string.other_madhabs), inset = 0.dp)
             for (other in Madhab.entries.filter { it != madhab }) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    StatusRing(entry.status(other).look())
-                    Text(stringResource(other.label), Modifier.weight(1f).padding(start = 14.dp), style = MaterialTheme.typography.bodyLarge)
-                    Text(stringResource(entry.status(other).label), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = palette.of(entry.status(other)).content)
+                    Text(stringResource(other.label), Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.titleMedium)
+                    StatusPill(entry.status(other).look())
                 }
-                RowDivider(38.dp)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         } else {
             Spacer(Modifier.height(10.dp))

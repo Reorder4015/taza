@@ -126,7 +126,7 @@ internal fun MediumContent() = WidgetLook { text, colors ->
         Row(GlanceModifier.fillMaxWidth()) {
             buttons.forEachIndexed { i, button ->
                 if (i > 0) Spacer(GlanceModifier.width(GAP))
-                ScanButton(button, colors, widths[i], row, shown?.get(i))
+                ScanButton(button, i == buttons.lastIndex, colors, widths[i], row, shown?.get(i))
             }
         }
     } else Row(GlanceModifier.panel(colors).padding(padding), verticalAlignment = Alignment.CenterVertically) {
@@ -134,7 +134,7 @@ internal fun MediumContent() = WidgetLook { text, colors ->
         SearchBar(text(R.string.widget_search), colors, width - (row + GAP) * fitting.size, row)
         for (button in fitting) {
             Spacer(GlanceModifier.width(GAP))
-            ScanButton(button, colors, row, row, lines = null)
+            ScanButton(button, button == buttons.last(), colors, row, row, lines = null)
         }
     }
 }
@@ -176,18 +176,19 @@ private fun SearchBar(label: String, colors: WidgetColors, width: Dp, height: Dp
     Row(
         GlanceModifier.size(width, height).rounded(colors.bar, R.drawable.widget_bar, CORNER).open(MainActivity.ACTION_SEARCH).padding(horizontal = if (lines == null) 0.dp else 12.dp),
         horizontalAlignment = if (lines == null) Alignment.CenterHorizontally else Alignment.Start, verticalAlignment = Alignment.CenterVertically,
-    ) { IconAndLabel(R.drawable.widget_search, label, colors.accent, colors.text, lines) }
+    ) { IconAndLabel(R.drawable.widget_search, label, colors.text, lines) }
 }
 
+/** The [main] one is lime, as in the app. */
 @Composable
-private fun ScanButton(button: Scanner, colors: WidgetColors, width: Dp, height: Dp, lines: Int?) = Row(
-    GlanceModifier.size(width, height).rounded(colors.accent, R.drawable.widget_button, CORNER).open(button.action).padding(horizontal = if (lines == null) 0.dp else 12.dp),
+private fun ScanButton(button: Scanner, main: Boolean, colors: WidgetColors, width: Dp, height: Dp, lines: Int?) = Row(
+    GlanceModifier.size(width, height).rounded(if (main) colors.accent else colors.bar, if (main) R.drawable.widget_button else R.drawable.widget_bar, CORNER).open(button.action).padding(horizontal = if (lines == null) 0.dp else 12.dp),
     horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically,
-) { IconAndLabel(button.icon, button.label, colors.onAccent, colors.onAccent, lines) }
+) { IconAndLabel(button.icon, button.label, if (main) colors.onAccent else colors.text, lines) }
 
 @Composable
-private fun IconAndLabel(@DrawableRes icon: Int, label: String, tint: ColorProvider, color: ColorProvider, lines: Int?) {
-    Icon(icon, tint, label.takeIf { lines == null })
+private fun IconAndLabel(@DrawableRes icon: Int, label: String, color: ColorProvider, lines: Int?) {
+    Icon(icon, color, label.takeIf { lines == null })
     if (lines != null) {
         Spacer(GlanceModifier.width(8.dp))
         Label(label, color, lines)

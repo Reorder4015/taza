@@ -33,7 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -55,11 +55,13 @@ import kz.halalcheck.KeyTest
 import kz.halalcheck.R
 import kz.halalcheck.ai.Price
 import kz.halalcheck.ai.Provider
-import kz.halalcheck.ui.ButtonWidth
+import kz.halalcheck.ui.Card
 import kz.halalcheck.ui.DropDown
 import kz.halalcheck.ui.Edge
 import kz.halalcheck.ui.IconDisc
 import kz.halalcheck.ui.Icons
+import kz.halalcheck.ui.Inset
+import kz.halalcheck.ui.Margin
 import kz.halalcheck.ui.Page
 import kz.halalcheck.ui.PrimaryButton
 import kz.halalcheck.ui.SecondaryButton
@@ -87,7 +89,7 @@ fun AiSetup(vm: AppViewModel) {
         stringResource(R.string.ai_service), Provider.entries, provider, Provider.recommended, { it.label },
         { if (it in vm.providersWithKey) stringResource(R.string.key_saved) else null },
     ) { vm.choose(it); vm.resetKeyTest() }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(10.dp))
     val model = vm.models.getValue(provider)
     val offer = vm.offers.getValue(provider)
     LaunchedEffect(provider, hasKey) { vm.refreshModels(provider, hours = 1) }
@@ -97,7 +99,7 @@ fun AiSetup(vm: AppViewModel) {
     ) { vm.choose(it); vm.resetKeyTest() }
     val notes = listOfNotNull(
         if (offer.loadedAt == 0L) stringResource(R.string.models_no_key)
-        else stringResource(R.string.models_live, provider.label, DateFormat.getDateInstance(DateFormat.LONG, Locale.forLanguageTag(vm.language.tag)).format(Date(offer.loadedAt))),
+        else stringResource(R.string.models_live, provider.label, DateFormat.getDateInstance(DateFormat.LONG, Locale.forLanguageTag(vm.language.tag)).format(Date(offer.loadedAt)).removeSuffix(".")),
         if (model.price == Price.FREE_TIER) stringResource(R.string.cost_free) else null,
         stringResource(if (provider == Provider.GEMINI) R.string.web_cost_gemini else R.string.web_cost),
     )
@@ -124,20 +126,21 @@ fun AiSetup(vm: AppViewModel) {
     if (hasKey && !replacing) SavedKey(provider.label, remember(provider, vm.keyTest) { vm.keyEnding(provider) })
     else OutlinedSecureTextField(
         typed,
-        Modifier.fillMaxWidth().padding(horizontal = Edge),
+        Modifier.fillMaxWidth().padding(horizontal = Margin),
         label = { Text(stringResource(R.string.paste_key)) },
         placeholder = { Text(provider.keyHint) },
         enabled = !running,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
         onKeyboardAction = { test() },
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = Color.Transparent,
-            focusedContainerColor = Color.Transparent,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            disabledContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
         ),
     )
-    Row(Modifier.padding(start = Edge, end = Edge, top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.padding(start = Margin, end = Margin, top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PrimaryButton(stringResource(R.string.test_key), test, enabled = !running && (typed.text.isNotBlank() || hasKey && !replacing))
         if (running) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(24.dp), strokeWidth = 2.5.dp)
         if (hasKey && !running) {
@@ -156,31 +159,33 @@ fun AiSetup(vm: AppViewModel) {
     Text(stringResource(R.string.key_privacy), Modifier.padding(horizontal = Edge, vertical = 12.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     SectionTitle(stringResource(R.string.how_to_get_key))
-    Column(Modifier.padding(horizontal = Edge, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        stringResource(provider.steps).lines().forEachIndexed { i, step ->
-            Row {
-                Box(Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                    Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+    Card {
+        Column(Modifier.padding(Inset), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            stringResource(provider.steps).lines().forEachIndexed { i, step ->
+                Row {
+                    Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                        Text("${i + 1}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                    Text(step, Modifier.padding(start = 12.dp, top = 3.dp), style = MaterialTheme.typography.bodyMedium)
                 }
-                Text(step, Modifier.padding(start = 12.dp, top = 2.dp), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        val links = LocalUriHandler.current
-        SecondaryButton(stringResource(R.string.open_key_page), { links.openSafely(provider.keyPage) }, Modifier.padding(top = 4.dp).centered(ButtonWidth), Icons.Link)
     }
+    val links = LocalUriHandler.current
+    SecondaryButton(stringResource(R.string.open_key_page), { links.openSafely(provider.keyPage) }, Modifier.padding(horizontal = Margin).padding(top = 10.dp).centered(), Icons.Link)
 }
 
 /** Stands where the key would be typed, so that a saved key is plain to see. Only its last characters are shown. */
 @Composable
 private fun SavedKey(service: String, ending: String) {
     Row(
-        Modifier.padding(horizontal = Edge).fillMaxWidth().clip(MaterialTheme.shapes.medium).background(palette.halal.container).padding(16.dp),
+        Modifier.padding(horizontal = Margin).fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surface).padding(horizontal = Inset, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconDisc(Icons.Check, palette.halal, 40.dp)
         Column(Modifier.padding(start = 14.dp)) {
-            Text(stringResource(R.string.key_saved_for, service), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = palette.halal.content)
-            Text("\u2022".repeat(10) + " " + ending, Modifier.clearAndSetSemantics { contentDescription = ending }, style = MaterialTheme.typography.bodyLarge, color = palette.halal.content)
+            Text(stringResource(R.string.key_saved_for, service), style = MaterialTheme.typography.titleMedium)
+            Text("\u2022".repeat(10) + " " + ending, Modifier.clearAndSetSemantics { contentDescription = ending }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -196,7 +201,7 @@ fun androidx.compose.ui.platform.UriHandler.openSafely(url: String) {
 @Composable
 private fun TestResult(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Tint, text: String) {
     Row(
-        Modifier.padding(start = Edge, end = Edge, top = 12.dp).fillMaxWidth().clip(MaterialTheme.shapes.small).background(tint.container).heightIn(min = 48.dp)
+        Modifier.padding(start = Margin, end = Margin, top = 12.dp).fillMaxWidth().clip(MaterialTheme.shapes.medium).background(tint.container).heightIn(min = 48.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {

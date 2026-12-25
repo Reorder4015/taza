@@ -97,17 +97,17 @@ private fun App(vm: AppViewModel) {
         contentKey = { it::class },
         label = "screen",
     ) { screen ->
-        // Only the camera picture goes all the way to the edges.
+        // The camera picture goes all the way to the edges, and so does the color of the page shown while AI works.
         if (screen is Screen.Scan) ScanScreen(vm, screen.mode)
+        else if (screen == Screen.Result) ResultScreen(vm)
         else Box(Modifier.fillMaxSize().safeSides()) {
             when (screen) {
                 Screen.Home -> HomeScreen(vm)
-                Screen.Result -> ResultScreen(vm)
                 Screen.Settings -> SettingsScreen(vm)
                 Screen.Ai -> AiScreen(vm)
                 Screen.About -> AboutScreen(vm)
                 Screen.Numbers -> NumbersScreen(vm)
-                is Screen.Scan -> Unit
+                is Screen.Scan, Screen.Result -> Unit
             }
         }
     }

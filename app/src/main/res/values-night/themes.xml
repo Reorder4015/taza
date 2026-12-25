@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#1C1C1C</color>
+    <color name="background">#121511</color>
     <style name="Theme.HalalCheck" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:colorBackground">@color/background</item>
-        <item name="android:colorAccent">#5CC79B</item>
+        <item name="android:colorAccent">#9FE870</item>
     </style>
 </resources>

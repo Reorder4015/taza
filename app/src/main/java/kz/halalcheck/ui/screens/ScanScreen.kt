@@ -75,6 +75,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -88,6 +89,7 @@ import kz.halalcheck.R
 import kz.halalcheck.ScanMode
 import kz.halalcheck.net.BarcodeAnalyzer
 import kz.halalcheck.ui.ButtonWidth
+import kz.halalcheck.ui.ClockShade
 import kz.halalcheck.ui.Icons
 import kz.halalcheck.ui.PrimaryButton
 import kz.halalcheck.ui.SecondaryButton
@@ -162,6 +164,7 @@ private fun Camera(vm: AppViewModel, mode: ScanMode, onGallery: () -> Unit) {
         }
     }
 
+    ClockShade(dark = false, bottom = true)
     val window = LocalWindowInfo.current.containerDpSize
     val sideways = window.width > window.height
     val picture = @Composable { modifier: Modifier ->
@@ -183,7 +186,7 @@ private fun Camera(vm: AppViewModel, mode: ScanMode, onGallery: () -> Unit) {
                 },
             )
             if (mode == ScanMode.BARCODE && !broken) BarcodeFrame()
-            TopBar(stringResource(if (mode == ScanMode.BARCODE) R.string.scan_barcode else R.string.scan_photo), vm::back, Color.White)
+            TopBar(stringResource(if (mode == ScanMode.BARCODE) R.string.scan_barcode else R.string.scan_photo), vm::back, Modifier, Color.White, Color.White, Color.Black)
         }
     }
     val controls = @Composable { modifier: Modifier ->
@@ -193,7 +196,7 @@ private fun Camera(vm: AppViewModel, mode: ScanMode, onGallery: () -> Unit) {
                 mode == ScanMode.BARCODE -> R.string.barcode_hint
                 else -> R.string.photo_hint
             }
-            Text(stringResource(hint), color = Color.White, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Text(stringResource(hint), color = Color.White, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))
             val buttons = @Composable {
                 val toggleTorch = { torch = !torch; controller.enableTorch(torch); Unit }
@@ -239,7 +242,7 @@ private fun Camera(vm: AppViewModel, mode: ScanMode, onGallery: () -> Unit) {
 
 @Composable
 private fun CameraButton(icon: ImageVector, label: String, on: Boolean = false, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.size(52.dp).clip(CircleShape).background(if (on) Color.White else Color.White.copy(alpha = 0.18f))) {
+    IconButton(onClick, Modifier.size(52.dp).clip(CircleShape).background(if (on) palette.onForest else Color.White.copy(alpha = 0.2f))) {
         Icon(icon, label, tint = if (on) Color.Black else Color.White)
     }
 }
@@ -249,7 +252,7 @@ private fun Shutter(enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
     val label = stringResource(R.string.take_photo)
     Box(
         Modifier.size(76.dp).border(4.dp, Color.White, CircleShape).padding(8.dp).clip(CircleShape)
-            .background(Color.White.copy(alpha = if (enabled) 1f else 0.4f))
+            .background(palette.onForest.copy(alpha = if (enabled) 1f else 0.4f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { if (busy) CircularProgressIndicator(Modifier.size(32.dp), color = Color.White, strokeWidth = 3.dp) }
@@ -258,7 +261,7 @@ private fun Shutter(enabled: Boolean, busy: Boolean, onClick: () -> Unit) {
 /** Dims everything except a barcode-shaped window. It is only a guide: the whole picture is scanned. */
 @Composable
 private fun BarcodeFrame() {
-    val line = palette.gold
+    val line = palette.onForest
     Box(
         Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
             val width = minOf(size.width * 0.8f, size.height * 0.8f, 440.dp.toPx())

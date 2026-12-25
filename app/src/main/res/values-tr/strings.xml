@@ -98,8 +98,6 @@
     <string name="verdict_conflict_text">Helal etiketi var ama bir bileşen mezhebinizde haram.</string>
     <string name="verdict_unknown">Okunamadı veya tanınamadı</string>
     <string name="verdict_unknown_text">Daha yakından, iyi ışıkta ve listenin tamamı ya da barkod kadrajda olacak şekilde tekrar deneyin.</string>
-    <string name="section_haram">Haram</string>
-    <string name="section_doubtful">Şüpheli</string>
     <string name="section_fine">Kontrol edildi, sorun yok</string>
     <string name="unknown_code">Kaynak listede yok, bu yüzden helal denemez.</string>
     <string name="ingredients">İçindekiler</string>
@@ -163,7 +161,6 @@
     <string name="widget_medium_name">Taza: arama ve tarama</string>
     <string name="widget_small_text">Klavye hazır şekilde aramayı açar.</string>
     <string name="widget_medium_text">Tek dokunuşla arama, barkod veya fotoğraf.</string>
-    <string name="examples">Örnekler</string>
     <string name="pick_ingredient">Ayrıntılarını okumak için bir madde seçin.</string>
     <string name="abc">ABC</string>
     <string name="keyboard_letters">Harf klavyesi</string>
@@ -184,7 +181,6 @@
     <string name="status_likely_haram_text">Çok şüpheli, büyük ihtimalle haram</string>
     <string name="verdict_likely_haram">Büyük ihtimalle haram olan bileşenler içeriyor</string>
     <string name="verdict_likely_haram_text">Üretici helal kaynağı doğrulamadıkça veya pakette helal sertifikası yoksa almamak daha iyi.</string>
-    <string name="section_likely_haram">Büyük ihtimalle haram</string>
     <string name="typical_item">Fotoğrafta görünmüyor. Yapay zekâ böyle bir üründe bulunduğunu düşünüyor, bu yüzden paketi veya prospektüsü kontrol edin</string>
     <string name="read_from_package">Paketten okunanlar</string>
     <string name="verdict_front_only_text">Paketin yalnızca dışı okunabildi. İçindekiler listesi fotoğrafta yoktu ve ürün, ürün veri tabanında da yok. İçindekiler listesinin veya barkodun fotoğrafını çekin.</string>
@@ -251,4 +247,8 @@
     <string name="ai_busy">Yapay zekâ hizmeti yoğundu, bu yüzden kontrol her zamankinden uzun sürdü.</string>
     <string name="found_not_enough">Genellikle böyle yapılır, ama tam bu ürün için bir doğrulama yok.</string>
     <string name="still_doubtful_text">Yapay zekâ daha derin aradı ama şüphe kaldı. Üreticiye sorun, helal sertifikası arayın veya almayın.</string>
+    <string name="home_question">Helal\nmi?</string>
+    <string name="reading_label">Etiket okunuyor</string>
+    <string name="word_unknown">Belli değil</string>
+    <string name="word_looks_halal">Helal görünüyor</string>
 </resources>

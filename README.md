@@ -90,5 +90,6 @@ Found a wrong ruling, a bad translation or a bug? Open an issue. [CONTRIBUTING.m
 - The E-number rulings are based on the list of the Muslim Consumer Group, as shown at <https://special.worldofislam.info/Food/numbers.html>. Their wording is not copied here.
 - Product data: [Open Food Facts](https://world.openfoodfacts.org), Open Database License.
 - The word "halal" in the icon uses the letter shapes of Kufi Standard GK by Diwan Software.
+- The typeface is [Onest](https://github.com/googlefonts/onest) under the SIL Open Font License, see [licenses/Onest-OFL.txt](licenses/Onest-OFL.txt).
 
-The code is under the [MIT license](LICENSE). The license does not cover the three items above.
+The code is under the [MIT license](LICENSE). The license does not cover the four items above.

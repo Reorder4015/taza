@@ -1,11 +1,11 @@
 package kz.halalcheck.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -23,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
@@ -45,107 +45,157 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
+import androidx.compose.ui.unit.sp
 import kz.halalcheck.R
-import kz.halalcheck.data.Status
 
+/**
+ * A few words as large as they fit: no word is ever broken, and there are at most [lines] lines. Russian and Kazakh words
+ * are long, so the same line that fills the page in English comes out smaller there.
+ */
 @Composable
-fun StatusPill(status: Status, modifier: Modifier = Modifier) {
-    val tint = palette.of(status)
-    Row(
-        modifier.clip(CircleShape).background(tint.container).padding(start = 8.dp, end = 11.dp, top = 5.dp, bottom = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(status.icon, contentDescription = null, tint = tint.content, modifier = Modifier.size(15.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(stringResource(status.label), color = tint.content, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+fun BigText(
+    text: String, max: Int, lines: Int, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.displayLarge,
+    color: Color = MaterialTheme.colorScheme.onBackground, align: TextAlign = TextAlign.Start,
+) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier) {
+        val width = constraints.maxWidth
+        val fitting = remember(text, width, max, lines, style, density) {
+            val ratio = style.lineHeight.value / style.fontSize.value
+            fun at(size: Int) = style.copy(fontSize = size.sp, lineHeight = (size * ratio).sp, textAlign = align, lineBreak = LineBreak.Heading)
+            // A hair to spare, because a line is drawn a little wider than it is measured.
+            fun fits(size: Int) = text.split(' ', '\n').all { measurer.measure(it, at(size), softWrap = false).size.width <= width * 0.98f } &&
+                measurer.measure(text, at(size), constraints = Constraints(maxWidth = width)).lineCount <= lines
+            at((max downTo 8).firstOrNull(::fits) ?: 8)
+        }
+        Text(text, style = fitting, color = color)
     }
 }
+
+@Composable
+fun StatusPill(look: Look, modifier: Modifier = Modifier) = Text(
+    stringResource(look.label), modifier.clip(CircleShape).background(look.tint.container).padding(horizontal = 11.dp, vertical = 5.dp),
+    color = look.tint.content, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+)
 
 /** A round icon on a tinted disc, used for verdicts and status badges. */
 @Composable
-fun IconDisc(icon: ImageVector, tint: Tint, size: Dp = 48.dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(tint.content), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = tint.container, modifier = Modifier.size(size * 0.56f))
+fun IconDisc(icon: ImageVector, tint: Tint, size: Dp = 40.dp) {
+    Box(Modifier.size(size).clip(CircleShape).background(tint.container), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = tint.content, modifier = Modifier.size(size * 0.56f))
     }
 }
 
-/** The margin every page and row starts from. */
+/** Where text on the page starts. */
 val Edge = 20.dp
 
-/** The status as a ring in front of a row, where a to-do list has its checkbox. The row must also say the status in words. */
+/** Where cards start. Their own text is [Inset] further in. */
+val Margin = 16.dp
+val Inset = 18.dp
+
+/** A white sheet on the page. Rows inside bring their own [Inset]. */
 @Composable
-fun StatusRing(look: Look, modifier: Modifier = Modifier) {
-    val tint = look.tint
-    Box(modifier.size(24.dp).clip(CircleShape).background(tint.container).border(2.dp, tint.line, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(look.icon, contentDescription = null, tint = tint.content, modifier = Modifier.size(13.dp))
+fun Card(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.surface, content: @Composable ColumnScope.() -> Unit) {
+    Surface(modifier.padding(horizontal = Margin).fillMaxWidth(), shape = MaterialTheme.shapes.large, color = color) { Column(content = content) }
+}
+
+/** One row of a card that is too long to be drawn in one piece. Together the rows look like a [Card]. */
+@Composable
+fun Modifier.cardPart(first: Boolean, last: Boolean): Modifier {
+    val round = 24.dp
+    val none = 0.dp
+    return padding(horizontal = Margin).clip(RoundedCornerShape(if (first) round else none, if (first) round else none, if (last) round else none, if (last) round else none))
+        .background(MaterialTheme.colorScheme.surface)
+}
+
+/** An entry of the list: its number or name, a line about it, and the status in a pill. [open] marks the one shown beside the list. */
+@Composable
+fun EntryLine(look: Look, title: String, detail: String, modifier: Modifier = Modifier, last: Boolean = false, open: Boolean = false, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    // With very large letters the pill would leave no room for the name, so it moves below.
+    val below = LocalDensity.current.fontScale > 1.35f
+    Column(modifier.fillMaxWidth().background(if (open) colors.surfaceContainerHigh else Color.Transparent).clickable(role = Role.Button, onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Inset, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (below) StatusPill(look, Modifier.padding(top = 6.dp))
+            }
+            if (!below) StatusPill(look, Modifier.padding(start = 10.dp))
+        }
+        if (!last) RowDivider()
     }
 }
 
-/** One ingredient: ring, name, and a small line with the status in color and anything else in grey. [open] marks the one shown beside the list. */
+/** One ingredient of a product: disc, name, and below it the status in words and what there is to say about it. */
 @Composable
-fun StatusRow(look: Look, title: AnnotatedString, detail: String?, modifier: Modifier = Modifier, detailLines: Int = 1, open: Boolean = false, onClick: () -> Unit) {
+fun StatusRow(look: Look, title: String, detail: String?, last: Boolean = false, open: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth().background(if (open) colors.surfaceContainerHigh else Color.Transparent).clickable(role = Role.Button, onClick = onClick)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Edge, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            StatusRing(look)
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Column(Modifier.fillMaxWidth().background(if (open) colors.surfaceContainerHigh else Color.Transparent).clickable(role = Role.Button, onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Inset, vertical = 13.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconDisc(look.icon, look.tint, 38.dp)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(
                     buildAnnotatedString {
-                        withStyle(SpanStyle(color = look.tint.content, fontWeight = FontWeight.SemiBold)) { append(stringResource(look.label)) }
-                        if (detail != null) append("  ·  $detail")
+                        withStyle(SpanStyle(color = colors.onSurface, fontWeight = FontWeight.SemiBold)) { append(stringResource(look.label)) }
+                        if (detail != null) append(". $detail")
                     },
-                    Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = detailLines, overflow = TextOverflow.Ellipsis,
+                    Modifier.padding(top = 1.dp), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 7, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        HorizontalDivider(Modifier.padding(start = Edge + 38.dp), color = colors.outlineVariant)
+        if (!last) RowDivider()
     }
 }
 
-/** A tinted box for a verdict or a warning. Everything else sits flat on the page. */
+/** A line inside a card, from text to edge. */
 @Composable
-fun Panel(color: Color, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier.padding(horizontal = Edge).fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = color) { Column(content = content) }
-}
-
-@Composable
-fun RowDivider(start: Dp = Edge) = HorizontalDivider(Modifier.padding(start = start), color = MaterialTheme.colorScheme.outlineVariant)
+fun RowDivider(start: Dp = Inset) = HorizontalDivider(Modifier.padding(start = start, end = Inset), color = MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
 fun SectionTitle(text: String, inset: Dp = Edge) = Text(
-    text,
-    Modifier.padding(start = inset, end = inset, top = 24.dp, bottom = 6.dp).semantics { heading() },
-    style = MaterialTheme.typography.titleSmall,
-    fontWeight = FontWeight.Bold,
+    text, Modifier.padding(start = inset, end = inset, top = 22.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium,
 )
 
 @Composable
-fun TopBar(title: String, onBack: () -> Unit, color: Color = MaterialTheme.colorScheme.onSurface, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onBack) { Icon(Icons.Back, stringResource(R.string.back), tint = color) }
-        Text(title, Modifier.padding(start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, container: Color = MaterialTheme.colorScheme.surface, content: Color = MaterialTheme.colorScheme.onSurface) {
+    // A finger needs 48, the eye is happy with 44.
+    IconButton(onClick, modifier.size(48.dp).padding(2.dp).clip(CircleShape).background(container)) { Icon(icon, label, tint = content) }
+}
+
+/** [color] is for the title. The round button behind the arrow is white, unless the page says otherwise. */
+@Composable
+fun TopBar(
+    title: String, onBack: () -> Unit, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onBackground,
+    button: Color = MaterialTheme.colorScheme.surface, arrow: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Row(modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 60.dp).padding(horizontal = Margin), verticalAlignment = Alignment.CenterVertically) {
+        RoundButton(Icons.Back, stringResource(R.string.back), onBack, container = button, content = arrow)
+        if (title.isNotEmpty()) Text(
+            title, Modifier.padding(start = 12.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge,
+            color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -155,43 +205,46 @@ fun bottomBarHeight() = WindowInsets.navigationBars.asPaddingValues().calculateB
 
 @Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) =
-    AppButton(text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
+    AppButton(text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, FontWeight.ExtraBold)
 
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) =
-    AppButton(text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+    AppButton(text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onSurface, FontWeight.SemiBold)
 
 @Composable
-private fun AppButton(text: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector?, enabled: Boolean, container: Color, content: Color) {
+fun AppButton(text: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector?, enabled: Boolean, container: Color, content: Color, weight: FontWeight) {
     Button(
         onClick,
-        modifier.heightIn(min = 50.dp),
+        modifier.heightIn(min = 56.dp),
         enabled = enabled,
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.large,
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = weight, textAlign = TextAlign.Center)
     }
 }
 
 /** One choice in a list where exactly one can be picked. */
 @Composable
-fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, subtitle: String? = null) {
+fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, subtitle: String? = null, last: Boolean = false) {
     Row(
-        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = Edge, vertical = 10.dp),
+        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).heightIn(min = 60.dp).padding(horizontal = Inset, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (selected) Icon(Icons.Check, contentDescription = null, Modifier.padding(start = 12.dp), tint = MaterialTheme.colorScheme.primary)
+        if (selected) Box(Modifier.padding(start = 12.dp).size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+            Icon(Icons.Check, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
     }
+    if (!last) RowDivider()
 }
 
 /** A field that opens a list to pick from. [detail] is the small line under a name. */
@@ -200,11 +253,11 @@ fun OptionRow(title: String, selected: Boolean, onClick: () -> Unit, subtitle: S
 fun <T> DropDown(label: String, options: List<T>, selected: T, recommended: T, name: (T) -> String, detail: @Composable (T) -> String?, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    ExposedDropdownMenuBox(open, { open = it }, Modifier.padding(horizontal = Edge)) {
+    ExposedDropdownMenuBox(open, { open = it }, Modifier.padding(horizontal = Margin)) {
         Row(
-            Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().clip(MaterialTheme.shapes.medium)
-                .border(if (open) 2.dp else 1.dp, if (open) colors.primary else colors.outlineVariant, MaterialTheme.shapes.medium)
-                .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().clip(MaterialTheme.shapes.large).background(colors.surface)
+                .border(1.5.dp, if (open) colors.onSurface else Color.Transparent, MaterialTheme.shapes.large)
+                .heightIn(min = 64.dp).padding(horizontal = Inset, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -236,39 +289,10 @@ private fun Choice(name: String, detail: String?, recommended: Boolean, strong: 
 }
 
 @Composable
-fun Tag(text: String, color: Color = MaterialTheme.colorScheme.primary) = Text(
+private fun Tag(text: String) = Text(
     text,
-    Modifier.clip(MaterialTheme.shapes.small).background(color.copy(alpha = 0.12f)).padding(horizontal = 7.dp, vertical = 2.dp),
-    color = color,
+    Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 9.dp, vertical = 3.dp),
+    color = MaterialTheme.colorScheme.onPrimaryContainer,
     maxLines = 1,
     style = MaterialTheme.typography.labelSmall,
-    fontWeight = FontWeight.SemiBold,
 )
-
-/** Eight-point stars joined into a lattice. Kept faint, and used only on the intro screens. */
-@Composable
-fun StarLattice(modifier: Modifier = Modifier) {
-    val color = palette.gold.copy(alpha = 0.10f)
-    Canvas(modifier) {
-        val step = 76.dp.toPx()
-        val outer = step / 2
-        val inner = outer * 0.7654f // Where two overlapping squares cross.
-        val star = Path()
-        var y = 0f
-        while (y < size.height + step) {
-            var x = 0f
-            while (x < size.width + step) {
-                for (i in 0 until 16) {
-                    val radius = if (i % 2 == 0) outer else inner
-                    val angle = i * PI / 8
-                    val point = Offset(x + radius * cos(angle).toFloat(), y + radius * sin(angle).toFloat())
-                    if (i == 0) star.moveTo(point.x, point.y) else star.lineTo(point.x, point.y)
-                }
-                star.close()
-                x += step
-            }
-            y += step
-        }
-        drawPath(star, color, style = Stroke(1.2.dp.toPx()))
-    }
-}

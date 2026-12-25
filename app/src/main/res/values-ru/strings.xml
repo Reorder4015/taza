@@ -98,8 +98,6 @@
     <string name="verdict_conflict_text">Есть маркировка халяль, но один из ингредиентов харам в вашем мазхабе.</string>
     <string name="verdict_unknown">Не удалось прочитать или распознать</string>
     <string name="verdict_unknown_text">Попробуйте ещё раз: ближе, при хорошем свете, чтобы в кадр попал весь состав или штрихкод.</string>
-    <string name="section_haram">Харам</string>
-    <string name="section_doubtful">Сомнительно</string>
     <string name="section_fine">Проверено, вопросов нет</string>
     <string name="unknown_code">Нет в исходном списке, поэтому нельзя назвать халяльным.</string>
     <string name="ingredients">Состав</string>
@@ -163,7 +161,6 @@
     <string name="widget_medium_name">Taza: поиск и сканер</string>
     <string name="widget_small_text">Открывает поиск с готовой клавиатурой.</string>
     <string name="widget_medium_text">Поиск, штрихкод или фото в одно касание.</string>
-    <string name="examples">Примеры</string>
     <string name="pick_ingredient">Выберите ингредиент, чтобы прочитать о нём.</string>
     <string name="abc">АБВ</string>
     <string name="keyboard_letters">Клавиатура с буквами</string>
@@ -184,7 +181,6 @@
     <string name="status_likely_haram_text">Очень сомнительно, скорее всего харам</string>
     <string name="verdict_likely_haram">Есть ингредиенты, которые скорее всего харам</string>
     <string name="verdict_likely_haram_text">Лучше не брать, если производитель не подтвердил халяльный источник и на упаковке нет халяль-сертификата.</string>
-    <string name="section_likely_haram">Скорее всего харам</string>
     <string name="typical_item">На фото не видно. ИИ считает, что в таком продукте это есть, поэтому проверьте упаковку или инструкцию</string>
     <string name="read_from_package">Прочитано с упаковки</string>
     <string name="verdict_front_only_text">Удалось прочитать только упаковку снаружи. Состава на фото нет, и в базе продуктов этого товара тоже нет. Сфотографируйте состав или штрихкод.</string>
@@ -251,4 +247,8 @@
     <string name="ai_busy">Сервис ИИ был перегружен, поэтому проверка заняла больше времени, чем обычно.</string>
     <string name="found_not_enough">Обычно его делают так, но об этом конкретном продукте подтверждения нет.</string>
     <string name="still_doubtful_text">ИИ поискал глубже, но сомнение осталось. Спросите производителя, поищите халяль-сертификат или не берите.</string>
+    <string name="home_question">Это\nхаляль?</string>
+    <string name="reading_label">Читаем состав</string>
+    <string name="word_unknown">Неясно</string>
+    <string name="word_looks_halal">Похоже, халяль</string>
 </resources>

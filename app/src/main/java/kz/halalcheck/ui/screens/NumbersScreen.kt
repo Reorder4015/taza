@@ -2,7 +2,6 @@ package kz.halalcheck.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,9 +13,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +39,7 @@ import kz.halalcheck.R
 import kz.halalcheck.data.Status
 import kz.halalcheck.ui.Edge
 import kz.halalcheck.ui.ListWithDetails
+import kz.halalcheck.ui.Margin
 import kz.halalcheck.ui.TopBar
 import kz.halalcheck.ui.bottomBarHeight
 import kz.halalcheck.ui.label
@@ -57,8 +58,8 @@ fun NumbersScreen(vm: AppViewModel) = ListWithDetails(vm) { open ->
     }
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.numbers_title), vm::back)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Edge, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip("${stringResource(R.string.filter_all)} ${all.size}", filter == null, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer) { filter = null }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Margin, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip("${stringResource(R.string.filter_all)} ${all.size}", filter == null, MaterialTheme.colorScheme.onBackground, MaterialTheme.colorScheme.background) { filter = null }
             for (status in Status.entries) {
                 val tint = palette.of(status)
                 FilterChip("${stringResource(status.label)} ${counts[status] ?: 0}", filter == status, tint.container, tint.content) { filter = status }
@@ -72,11 +73,11 @@ fun NumbersScreen(vm: AppViewModel) = ListWithDetails(vm) { open ->
                 stickyHeader(key = hundred) {
                     Text(
                         "E${hundred}00 - E${hundred}99",
-                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = Edge, top = 16.dp, bottom = 6.dp).semantics { heading() },
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = Edge, top = 16.dp, bottom = 8.dp).semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                items(entries, key = { it.id }) { entry -> EntryRow(entry, vm, open) }
+                itemsIndexed(entries, key = { _, it -> it.id }) { i, entry -> EntryRow(entry, vm, open, first = i == 0, last = i == entries.lastIndex) }
             }
         }
     }
@@ -84,12 +85,10 @@ fun NumbersScreen(vm: AppViewModel) = ListWithDetails(vm) { open ->
 
 @Composable
 private fun FilterChip(text: String, selected: Boolean, container: Color, content: Color, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
     Text(
         text,
-        Modifier.clip(MaterialTheme.shapes.small).background(if (selected) container else Color.Transparent)
-            .border(1.dp, if (selected) container else colors.outlineVariant, MaterialTheme.shapes.small)
-            .selectable(selected, role = Role.RadioButton, onClick = onClick).heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-        style = MaterialTheme.typography.bodyMedium, color = if (selected) content else colors.onSurface,
+        Modifier.clip(CircleShape).background(if (selected) container else MaterialTheme.colorScheme.surface)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick).heightIn(min = 40.dp).padding(horizontal = 15.dp, vertical = 10.dp),
+        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (selected) content else MaterialTheme.colorScheme.onSurface,
     )
 }

@@ -85,6 +85,15 @@ A refused way is skipped for ten minutes.
 - If the search didn't run, the result says so, with the provider's own reason.
 - A halal certificate on a web page doesn't count for the package in the shopper's hand.
 
+## Why the photo check is quick
+
+- The connection to the AI service is opened while the camera is still open.
+- The photo is shrunk to 1024 px and loses its metadata before it is sent.
+- The reply is read while it is being written. The model writes the ingredients first, then what looks wrong, then the verdict, and only then the explanation. A warning shows as soon as it is written, the verdict as soon as the ingredient list is complete.
+- If the chosen Gemini model stays silent for longer than it usually takes, a second quick one gets the same photo and the first to answer wins. If the chosen one refuses, the second is asked at once.
+
+With the log switched on (see above), every photo check writes down how long each of these steps took.
+
 ## The list of AI models
 
 With a key, the app asks the provider which models it offers: when the key is saved, when the AI settings are opened (at most once an hour) and before a photo check (at most once a day). The request is free. Models that can't read photos or answer in text, special editions, dated copies and retired models are left out.

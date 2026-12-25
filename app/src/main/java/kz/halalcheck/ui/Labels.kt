@@ -97,6 +97,28 @@ val Verdict.label get() = when (this) {
     Verdict.UNKNOWN -> R.string.verdict_unknown
 }
 
+/** The verdict in a word or two, for the largest letters in the app. [label] says it in a sentence. */
+@get:StringRes
+val Verdict.word get() = when (this) {
+    Verdict.CERTIFIED -> R.string.status_halal
+    Verdict.LOOKS_HALAL -> R.string.word_looks_halal
+    Verdict.AI_HALAL -> R.string.status_ai_halal
+    Verdict.DOUBTFUL -> R.string.status_mushbooh
+    Verdict.LIKELY_HARAM -> R.string.status_likely_haram
+    Verdict.HARAM -> R.string.status_haram
+    Verdict.UNKNOWN -> R.string.word_unknown
+}
+
+@Composable
+fun Verdict.tint() = when (this) {
+    Verdict.CERTIFIED, Verdict.LOOKS_HALAL -> palette.halal
+    Verdict.AI_HALAL -> palette.ai
+    Verdict.DOUBTFUL -> palette.mushbooh
+    Verdict.LIKELY_HARAM -> palette.likelyHaram
+    Verdict.HARAM -> palette.haram
+    Verdict.UNKNOWN -> palette.neutral
+}
+
 @get:StringRes
 val Provider.steps get() = when (this) {
     Provider.GEMINI -> R.string.steps_gemini

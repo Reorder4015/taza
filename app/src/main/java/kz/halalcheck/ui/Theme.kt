@@ -13,24 +13,44 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kz.halalcheck.R
 import kz.halalcheck.data.Status
 
-/** [line] is the brighter shade for the ring in front of a row. Text uses [content], which is dark enough to read. */
+/** The page is sage green, what lies on it is white, and the one thing to do next is lime. */
+private val Ink = Color(0xFF0E0F0C)
+private val Lime = Color(0xFF9FE870)
+private val Forest = Color(0xFF163300)
+
+/**
+ * [content] is for text and icons on [container]. [bold] fills the top of the answer page, in a light and a dark app alike,
+ * and always carries [Ink].
+ */
 @Immutable
-class Tint(val content: Color, val container: Color, val line: Color = content)
+class Tint(val content: Color, val container: Color, val bold: Color)
 
 @Immutable
 class Palette(
     val halal: Tint, val mushbooh: Tint, val likelyHaram: Tint, val haram: Tint,
     /** For what only AI calls halal. Blue, so that nobody takes it for the list's own green. */
     val ai: Tint,
-    val neutral: Tint, val gold: Color,
+    val neutral: Tint,
 ) {
+    /** Text on [Tint.bold]. */
+    val ink = Ink
+    /** The page shown while AI works, the same day and night. */
+    val forest = Forest
+    val onForest = Lime
+    val forestButton = Color(0xFF2B4A12)
+
     fun of(status: Status) = when (status) {
         Status.HALAL -> halal
         Status.MUSHBOOH -> mushbooh
@@ -39,80 +59,87 @@ class Palette(
     }
 }
 
+private val BoldHalal = Color(0xFFBDF29B)
+private val BoldMushbooh = Color(0xFFFFE27A)
+private val BoldLikelyHaram = Color(0xFFFFC091)
+private val BoldHaram = Color(0xFFFFA59C)
+private val BoldAi = Color(0xFFB5D8FF)
+
 private val LightPalette = Palette(
-    halal = Tint(Color(0xFF0A7048), Color(0xFFE6F5ED), Color(0xFF1FA06D)),
-    mushbooh = Tint(Color(0xFF8A5A00), Color(0xFFFFF3D6), Color(0xFFEB9B09)),
-    likelyHaram = Tint(Color(0xFFA7420A), Color(0xFFFFE8D9), Color(0xFFEA6A1C)),
-    haram = Tint(Color(0xFFB93325), Color(0xFFFDEBE8), Color(0xFFDC4C3E)),
-    ai = Tint(Color(0xFF1D5C96), Color(0xFFE6F0FA), Color(0xFF3E8ACB)),
-    neutral = Tint(Color(0xFF555555), Color(0xFFF2F2F1), Color(0xFF999999)),
-    gold = Color(0xFFE0A012),
+    halal = Tint(Color(0xFF054D28), Color(0xFFD3F2C0), BoldHalal),
+    mushbooh = Tint(Color(0xFF4A3B1C), Color(0xFFFFE88A), BoldMushbooh),
+    likelyHaram = Tint(Color(0xFF5A2500), Color(0xFFFFC091), BoldLikelyHaram),
+    haram = Tint(Color(0xFF8F1A14), Color(0xFFFFD0CB), BoldHaram),
+    ai = Tint(Color(0xFF0B3A75), Color(0xFFCFE5FF), BoldAi),
+    neutral = Tint(Ink, Color.White, Color.White),
 )
 
 private val DarkPalette = Palette(
-    halal = Tint(Color(0xFF7FD8AC), Color(0xFF1D3A2E), Color(0xFF4DB888)),
-    mushbooh = Tint(Color(0xFFF5C75A), Color(0xFF3D3116), Color(0xFFEBA929)),
-    likelyHaram = Tint(Color(0xFFFFB27E), Color(0xFF45281A), Color(0xFFEE8341)),
-    haram = Tint(Color(0xFFFF9D92), Color(0xFF47241F), Color(0xFFE5695C)),
-    ai = Tint(Color(0xFF93C5F2), Color(0xFF1D3245), Color(0xFF5A9BD4)),
-    neutral = Tint(Color(0xFFC4C4C4), Color(0xFF333333), Color(0xFF8A8A8A)),
-    gold = Color(0xFFEBB23C),
+    halal = Tint(Color(0xFFB4EE93), Color(0xFF23421A), BoldHalal),
+    mushbooh = Tint(Color(0xFFFFE27A), Color(0xFF453A10), BoldMushbooh),
+    likelyHaram = Tint(Color(0xFFFFC091), Color(0xFF55300F), BoldLikelyHaram),
+    haram = Tint(Color(0xFFFFB3AB), Color(0xFF5A1F1A), BoldHaram),
+    ai = Tint(Color(0xFFB5D8FF), Color(0xFF173A61), BoldAi),
+    neutral = Tint(Color(0xFFF2F5EE), Color(0xFF1F231C), Color(0xFFDDE2D8)),
 )
 
-// Plain white (or near-black) pages with one accent color. Structure comes from spacing and hairlines, not from cards.
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF0A7D55),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE3F3EB),
-    onPrimaryContainer = Color(0xFF075C3F),
-    secondary = Color(0xFFE0A012),
-    background = Color.White,
-    onBackground = Color(0xFF202020),
+    primary = Forest,
+    onPrimary = Lime,
+    primaryContainer = Lime,
+    onPrimaryContainer = Ink,
+    secondary = Forest,
+    background = Color(0xFFE8EBE6),
+    onBackground = Ink,
     surface = Color.White,
-    onSurface = Color(0xFF202020),
-    onSurfaceVariant = Color(0xFF666666),
+    onSurface = Ink,
+    onSurfaceVariant = Color(0xFF454745),
     surfaceContainerLowest = Color.White,
     surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFF7F7F6),
-    surfaceContainerHigh = Color(0xFFF3F3F2),
-    surfaceContainerHighest = Color(0xFFE9E9E8),
-    outline = Color(0xFF8C8C8C),
-    outlineVariant = Color(0xFFE8E8E7),
-    error = Color(0xFFB93325),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFF1F4EE),
+    surfaceContainerHighest = Color(0xFFE8EBE6),
+    outline = Color(0xFF6A6F66),
+    outlineVariant = Color(0xFFE3E7DF),
+    error = Color(0xFF8F1A14),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF5CC79B),
-    onPrimary = Color(0xFF00301F),
-    primaryContainer = Color(0xFF1F4234),
-    onPrimaryContainer = Color(0xFFBDEBD5),
-    secondary = Color(0xFFEBB23C),
-    background = Color(0xFF1C1C1C),
-    onBackground = Color(0xFFEDEDED),
-    surface = Color(0xFF1C1C1C),
-    onSurface = Color(0xFFEDEDED),
-    onSurfaceVariant = Color(0xFFABABAB),
-    surfaceContainerLowest = Color(0xFF262626),
-    surfaceContainerLow = Color(0xFF262626),
-    surfaceContainer = Color(0xFF262626),
-    surfaceContainerHigh = Color(0xFF2E2E2E),
-    surfaceContainerHighest = Color(0xFF3A3A3A),
-    outline = Color(0xFF808080),
-    outlineVariant = Color(0xFF353535),
-    error = Color(0xFFFF9D92),
+    primary = Lime,
+    onPrimary = Forest,
+    primaryContainer = Lime,
+    onPrimaryContainer = Ink,
+    secondary = Lime,
+    background = Color(0xFF121511),
+    onBackground = Color(0xFFF2F5EE),
+    surface = Color(0xFF1F231C),
+    onSurface = Color(0xFFF2F5EE),
+    onSurfaceVariant = Color(0xFFB8BEB2),
+    surfaceContainerLowest = Color(0xFF1F231C),
+    surfaceContainerLow = Color(0xFF1F231C),
+    surfaceContainer = Color(0xFF1F231C),
+    surfaceContainerHigh = Color(0xFF2B3026),
+    surfaceContainerHighest = Color(0xFF343A2F),
+    outline = Color(0xFF8D9487),
+    outlineVariant = Color(0xFF30362B),
+    error = Color(0xFFFFB3AB),
 )
 
-private val AppTypography = Typography().run {
-    fun TextStyle.tight(weight: FontWeight) = copy(fontWeight = weight, letterSpacing = (-0.01).em)
-    copy(
-        headlineMedium = headlineMedium.tight(FontWeight.Bold),
-        headlineSmall = headlineSmall.tight(FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp).tight(FontWeight.Bold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-        bodyLarge = bodyLarge.copy(letterSpacing = 0.sp),
-        bodyMedium = bodyMedium.copy(letterSpacing = 0.sp),
-        bodySmall = bodySmall.copy(letterSpacing = 0.sp),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+/** Onest by the Onest Project Authors, SIL Open Font License (licenses/Onest-OFL.txt). One file holds every weight. */
+@OptIn(ExperimentalTextApi::class)
+private val Onest = FontFamily(
+    listOf(400, 500, 600, 700, 800, 900).map { Font(R.font.onest, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) },
+)
+
+private val AppTypography = run {
+    fun style(size: Int, line: Int, weight: Int, tight: Double = 0.0) =
+        TextStyle(fontFamily = Onest, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.sp, letterSpacing = tight.em)
+    Typography(
+        displayLarge = style(56, 53, 900, -0.035), displayMedium = style(44, 42, 900, -0.035), displaySmall = style(36, 35, 900, -0.03),
+        headlineLarge = style(32, 33, 900, -0.03), headlineMedium = style(28, 30, 900, -0.025), headlineSmall = style(24, 27, 800, -0.02),
+        titleLarge = style(21, 25, 800, -0.02), titleMedium = style(17, 22, 800, -0.015), titleSmall = style(15, 20, 700, -0.005),
+        bodyLarge = style(16, 23, 400), bodyMedium = style(15, 21, 400), bodySmall = style(14, 19, 400),
+        labelLarge = style(16, 20, 700), labelMedium = style(13, 17, 600), labelSmall = style(12, 16, 600),
     )
 }
 
@@ -127,10 +154,10 @@ fun AppTheme(content: @Composable () -> Unit) {
         MaterialTheme(
             colorScheme = if (dark) DarkColors else LightColors,
             shapes = Shapes(
-                small = RoundedCornerShape(8.dp),
-                medium = RoundedCornerShape(10.dp),
-                large = RoundedCornerShape(16.dp),
-                extraLarge = RoundedCornerShape(20.dp),
+                small = RoundedCornerShape(12.dp),
+                medium = RoundedCornerShape(20.dp),
+                large = RoundedCornerShape(24.dp),
+                extraLarge = RoundedCornerShape(32.dp),
             ),
             typography = AppTypography,
             content = content,
