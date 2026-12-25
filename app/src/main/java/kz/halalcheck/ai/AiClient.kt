@@ -76,6 +76,10 @@ class AiClient(
     private val patience: Long = 1_600,
     /** How long an answer that has begun may pause before another free model is asked as well, in milliseconds. */
     private val pause: Long = 1_500,
+    /** Whether a photo goes to both quick models at once. */
+    private val together: Boolean = true,
+    /** How long both of them may keep silent before they are asked again, in milliseconds. */
+    private val silence: Long = 3_000,
     /** Hears how a check went, for finding faults: times, counts and refusals. Never the key, the product or the answer. */
     private val trace: (String) -> Unit = { },
     private val baseUrl: (Provider) -> String = Provider::baseUrl,
@@ -93,6 +97,9 @@ class AiClient(
 
     /** When a model was last found overloaded, by its id. For a while the others are asked first. */
     private val overloaded = ConcurrentHashMap<String, Long>()
+
+    /** The quick model that gave the last photo answer, by its id. It is asked first next time. */
+    @Volatile private var quickest: String? = null
 
     /** How long the last few answers took to begin after the request was out, in milliseconds, by model id. */
     private val starts = ConcurrentHashMap<String, List<Long>>()
@@ -143,8 +150,8 @@ class AiClient(
     }
 
     /**
-     * Asks the chosen model, and if that is overloaded, used up or slow, the provider's other free ones. [onText] hears
-     * the reply as it grows.
+     * Asks the chosen model, and if that is overloaded, used up or slow, the provider's other free ones. A photo goes to
+     * both quick models at once. [onText] hears the reply as it grows.
      */
     private suspend fun complete(
         provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages? = null, onText: ((String) -> Unit)? = null,
@@ -158,10 +165,12 @@ class AiClient(
         if (backups.isEmpty()) return ask(pauses)
 
         val now = System.nanoTime()
-        val (tired, fresh) = (listOf(model) + backups).partition { candidate -> overloaded[candidate.id]?.let { now - it < TIRED_FOR } == true }
+        val together = together && jpeg != null && model.strength == Strength.FASTEST
+        val everyone = (listOf(model) + backups).sortedByDescending { together && it.id == quickest }
+        val (tired, fresh) = everyone.partition { candidate -> overloaded[candidate.id]?.let { now - it < TIRED_FOR } == true }
         val reason = try {
             return withContext(Dispatchers.Default) {
-                race(fresh + tired, model, { onText?.invoke(it) }) { candidate, onSent, onWords ->
+                race(fresh + tired, model, together, { onText?.invoke(it) }) { candidate, onSent, onWords ->
                     insist(provider, candidate, key, system, schema, request, jpeg, null, emptyList(), false, onSent, onWords)
                 }
             }
@@ -189,95 +198,143 @@ class AiClient(
      * come, the next quick model is asked as well without calling off the first, and whoever speaks first gives the
      * answer. The clock starts when the request is out, so a slow connection isn't made slower by a second photo.
      *
-     * An answer that has begun can also get stuck. Then the next quick model is asked too, and whoever is done first
-     * counts. [onText] keeps hearing the one that spoke first, so that nothing on the screen starts over.
+     * [together] doesn't wait for that: the next quick model is asked as soon as the first request is out, and if both
+     * keep silent, they are asked again. Measured with a free key on 25 December 2026: the same model takes 1.0 to 5.0 s
+     * to begin, and now and then a request gets no answer at all while the next one is answered as usual.
+     *
+     * An answer that has begun can also get stuck. Then whoever else is done counts, and if nobody else was asked, the
+     * next quick model is. [onText] keeps hearing the one that spoke first, so that nothing on the screen starts over.
      */
     @OptIn(ExperimentalCoroutinesApi::class) // For onTimeout.
     private suspend fun race(
-        candidates: List<AiModel>, chosen: AiModel, onText: (String) -> Unit, ask: suspend (AiModel, onSent: (Long) -> Unit, onText: (String) -> Unit) -> String,
+        candidates: List<AiModel>, chosen: AiModel, together: Boolean, onText: (String) -> Unit, ask: suspend (AiModel, onSent: (Long) -> Unit, onText: (String) -> Unit) -> String,
     ): String = coroutineScope {
         val news = Channel<News>(Channel.UNLIMITED)
-        val runners = mutableListOf<Job>()
+        val line = ArrayDeque(candidates)
+        val asked = mutableListOf<AiModel>()
+        val jobs = mutableListOf<Job>()
+        val gaveUp = mutableSetOf<AiModel>()
         var speaker: Int? = null
+        var stuck = false
+        /** A finished answer that is only needed if the speaker doesn't make it. */
+        var spare: News.Finished? = null
         var first: AiException? = null
         var waiting = 0
+        var again = 0
         var deadline: Long? = null
-        fun start() {
-            val runner = runners.size
+        fun start(model: AiModel) {
+            val runner = asked.size
+            asked += model
             waiting++
             deadline = null
-            runners += launch {
+            jobs += launch {
                 try {
-                    news.trySend(News.Finished(runner, ask(candidates[runner], { news.trySend(News.Sent(runner, it)) }, { news.trySend(News.Words(runner, it)) })))
+                    news.trySend(News.Finished(runner, ask(model, { news.trySend(News.Sent(runner, it)) }, { news.trySend(News.Words(runner, it)) })))
                 } catch (e: AiException) {
                     news.trySend(News.Gave(runner, e))
                 }
             }
         }
         /** Someone who picked a stronger model wants its answer, even if it takes longer. */
-        fun nextIsQuick() = chosen.strength == Strength.FASTEST && candidates.getOrNull(runners.size)?.strength == Strength.FASTEST
+        fun nextIsQuick() = chosen.strength == Strength.FASTEST && line.firstOrNull()?.strength == Strength.FASTEST
+        /** Who can be asked a second time: a quick model that hasn't said no, the one asked last first. */
+        fun oneMoreTime() = if (together && again < 2) asked.filter { it.strength == Strength.FASTEST && it !in gaveUp }.distinct().reversed().let { it.getOrNull(again) ?: it.firstOrNull() } else null
         fun callOffTheOthers(runner: Int) {
-            answeredBy = candidates[runner]
-            runners.forEachIndexed { i, job ->
+            answeredBy = asked[runner]
+            jobs.forEachIndexed { i, job ->
                 if (i == runner) return@forEachIndexed
-                // It had a head start and still lost, so the next photo goes to someone else first.
-                if (job.isActive && i < runner) { overloaded[candidates[i].id] = System.nanoTime(); waits++ }
+                // It had a head start and still lost, so the next question goes to someone else first.
+                if (!together && job.isActive && i < runner) { overloaded[asked[i].id] = System.nanoTime(); waits++ }
                 job.cancel()
             }
         }
-        fun listenTo(runner: Int) {
-            if (speaker != null) return
-            speaker = runner
-            callOffTheOthers(runner)
-        }
         var answer: String? = null
-        start()
+        fun take(finished: News.Finished) {
+            callOffTheOthers(finished.runner)
+            if (together) quickest = asked[finished.runner].id
+            answer = finished.text
+        }
+        start(line.removeFirst())
         while (answer == null) {
-            val limit = deadline?.takeIf { nextIsQuick() }
+            val limit = deadline?.takeIf { together || nextIsQuick() || speaker != null && (waiting > 1 || spare != null) }
             val item = select {
                 news.onReceive { it }
                 if (limit != null) onTimeout((limit - System.nanoTime()) / 1_000_000) { null }
             }
             when (item) {
                 null -> {
-                    trace("${candidates[speaker ?: (runners.size - 1)].id} ${if (speaker == null) "is slow to begin" else "got stuck"}, asking ${candidates[runners.size].id} too")
-                    start()
+                    deadline = null
+                    val talking = speaker
+                    val reserve = spare
+                    val repeat = oneMoreTime()
+                    if (talking != null) stuck = true
+                    when {
+                        talking != null && reserve != null -> { trace("${asked[talking].id} got stuck, ${asked[reserve.runner].id} is done"); take(reserve) }
+                        nextIsQuick() && (talking == null || waiting == 1) -> {
+                            if (talking != null || !together) trace("${asked[talking ?: asked.lastIndex].id} ${if (talking == null) "is slow to begin" else "got stuck"}, asking ${line.first().id} too")
+                            start(line.removeFirst())
+                        }
+                        repeat != null -> { again++; trace("${if (talking == null) "Nobody has begun" else "${asked[talking].id} got stuck"}, asking ${repeat.id} again"); start(repeat) }
+                        talking == null && line.isNotEmpty() -> start(line.removeFirst())
+                        talking == null -> { jobs.forEach { it.cancel() }; throw Exhausted(first ?: AiException(AiError.SERVER, "${chosen.label}: no answer")) }
+                    }
                 }
-                is News.Sent -> if (speaker == null) deadline = System.nanoTime() + patienceWith(candidates[item.runner]) * 1_000_000 + item.upload
+                is News.Sent -> if (speaker == null) deadline = System.nanoTime() + when {
+                    !together -> patienceWith(asked[item.runner]) * 1_000_000 + item.upload
+                    nextIsQuick() -> 0
+                    oneMoreTime() != null -> silence * 1_000_000
+                    else -> silence * 5_000_000
+                }
                 is News.Words -> {
-                    listenTo(item.runner)
+                    if (speaker == null) {
+                        speaker = item.runner
+                        answeredBy = asked[item.runner]
+                        // Asked together, the others go on as a reserve.
+                        if (!together) callOffTheOthers(item.runner)
+                    }
                     if (speaker == item.runner) {
+                        stuck = false
                         deadline = System.nanoTime() + pause * 1_000_000
                         onText(item.text)
                     }
                 }
-                is News.Finished -> {
-                    callOffTheOthers(item.runner)
-                    answer = item.text
+                is News.Finished -> if (speaker == null || speaker == item.runner || stuck) take(item) else {
+                    waiting--
+                    spare = item
                 }
                 is News.Gave -> {
                     val e = item.problem
-                    val candidate = candidates[item.runner]
+                    val model = asked[item.runner]
+                    gaveUp += model
                     waiting--
-                    if (speaker != null && waiting > 0) {
-                        // Someone asked in the meantime may still make it, so the word is free again.
-                        if (speaker == item.runner) speaker = null
+                    val reserve = spare
+                    if (speaker == item.runner && reserve != null) {
+                        take(reserve)
                         continue
                     }
-                    if (e.error == AiError.SERVER) overloaded[candidate.id] = System.nanoTime()
+                    if (speaker != null && waiting > 0) {
+                        // Someone else may still make it, so the word is free again.
+                        if (speaker == item.runner) { speaker = null; stuck = false }
+                        continue
+                    }
+                    if (e.error == AiError.SERVER) overloaded[model.id] = System.nanoTime()
                     // What a backup stumbles over, such as being gone, says nothing about the chosen model.
-                    val goOn = e.error == AiError.SERVER || e.error == AiError.LIMIT || candidate != chosen && e.error != AiError.NO_INTERNET && e.error != AiError.INVALID_KEY
+                    val goOn = e.error == AiError.SERVER || e.error == AiError.LIMIT || model != chosen && e.error != AiError.NO_INTERNET && e.error != AiError.INVALID_KEY
                     if (speaker != null || !goOn) {
-                        runners.forEach { it.cancel() }
+                        jobs.forEach { it.cancel() }
                         throw e
                     }
-                    if (candidate == chosen || first == null) first = e
-                    if (e.error == AiError.SERVER) waits++
-                    if (runners.size < candidates.size) start() else if (waiting == 0) throw Exhausted(first ?: e)
+                    if (model == chosen || first == null) first = e
+                    if (e.error == AiError.SERVER && (waiting == 0 || !together)) waits++
+                    when {
+                        // While another quick one is at it, the slower ones aren't bothered.
+                        line.isNotEmpty() -> if (waiting == 0 || nextIsQuick() || !together) start(line.removeFirst())
+                        waiting == 0 -> throw Exhausted(first ?: e)
+                    }
                 }
             }
         }
-        answer
+        answer!!
     }
 
     /**

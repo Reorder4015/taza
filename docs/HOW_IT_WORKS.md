@@ -90,7 +90,19 @@ A refused way is skipped for ten minutes.
 - The connection to the AI service is opened while the camera is still open.
 - The photo is shrunk to 1024 px and loses its metadata before it is sent.
 - The reply is read while it is being written. The model writes the ingredients first, then what looks wrong, then the verdict, and only then the explanation. A warning shows as soon as it is written, the verdict as soon as the ingredient list is complete.
-- If the chosen Gemini model stays silent for longer than it usually takes, a second quick one gets the same photo and the first to answer wins. If the chosen one refuses, the second is asked at once.
+- The photo goes to both quick Gemini models at once, and the one that begins first gives the answer. The other one is only a reserve in case that answer gets stuck. If both keep silent for 3 seconds, they are asked again. Typed questions go to one model, and the second is only asked if the first is slow. Someone who picked a stronger model gets that one alone.
+
+The numbers behind this, from a Pixel 9 with a free key on 25 December 2026 (three labels, two rounds, time until the verdict was written):
+
+| | Average | Worst |
+|---|---|---|
+| Gemini 3.5 Flash-Lite, instructions of 1.8.4 | 2.3 s | 4.4 s |
+| Gemini 3.5 Flash-Lite, new instructions | 1.8 s | 3.8 s |
+| Gemini 3.1 Flash-Lite, new instructions | 1.5 s | one request of six got no answer in 40 s |
+| The quicker of the two each time (worked out from the rows above) | 1.4 s | 1.7 s |
+| Gemini 4 Hydrogen | no answer | overloaded, or silent for 40 s |
+
+A less detailed picture (`MEDIA_RESOLUTION_MEDIUM`) and a reply format described only in words brought nothing that could be told from chance, and read one label a little worse.
 
 With the log switched on (see above), every photo check writes down how long each of these steps took.
 

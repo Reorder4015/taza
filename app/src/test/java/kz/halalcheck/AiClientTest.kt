@@ -58,14 +58,16 @@ class AiClientTest {
     private var reply = ""
     /** Answers for the first requests, as status to body. After them comes [reply]. */
     private val first = ArrayDeque<Pair<Int, String>>()
-    private val bodies = mutableListOf<String>()
-    private val paths = mutableListOf<String>()
+    private val bodies = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val paths = java.util.concurrent.CopyOnWriteArrayList<String>()
     /** Models that answer "overloaded", and models that are gone. */
     private val busyModels = mutableSetOf<String>()
     private val goneModels = mutableSetOf<String>()
     private val slowModels = mutableSetOf<String>()
     /** Models that write the first half of the answer and then fall silent for a second. */
     private val stuckModels = mutableSetOf<String>()
+    /** Models that never answer the first request they get. */
+    private val deafModels = mutableSetOf<String>()
     private val busy = 503 to """{"error":{"code":503,"message":"The model is overloaded. Please try again later.","status":"UNAVAILABLE"}}"""
     private val workers = Executors.newCachedThreadPool()
     private var lastPath = ""
@@ -81,6 +83,7 @@ class AiClientTest {
             val model = lastPath.substringAfter("/models/", "").substringBefore(":")
             paths += model
             if (model in slowModels) Thread.sleep(1_000)
+            if (deafModels.remove(model)) Thread.sleep(3_000)
             val (code, text) = first.removeFirstOrNull() ?: if (model in busyModels) busy else if (model in goneModels) 404 to "{}" else status to reply
             val bytes = text.encodeToByteArray()
             exchange.sendResponseHeaders(code, bytes.size.toLong())
@@ -94,7 +97,8 @@ class AiClientTest {
         }
         start()
     }
-    private val client = AiClient(OkHttpClient(), pauses = listOf(0, 0)) { "http://127.0.0.1:${server.address.port}" }
+    /** Asks one model after the other, as for a typed question. What is different for a photo is tested with [both]. */
+    private val client = AiClient(OkHttpClient(), pauses = listOf(0, 0), together = false) { "http://127.0.0.1:${server.address.port}" }
 
     @After fun stop() {
         server.stop(0)
@@ -357,7 +361,7 @@ class AiClientTest {
         val answer = runBlocking { client.ask(Provider.GEMINI, chosen, "secret-key", Madhab.HANAFI, Language.EN, "Check", "aGk=", progress::add) }
         return answer.verdict to (System.nanoTime() - start) / 1_000_000
     }
-    private fun impatient() = AiClient(OkHttpClient(), pauses = listOf(0, 0), patience = 150, pause = 150) { "http://127.0.0.1:${server.address.port}" }
+    private fun impatient() = AiClient(OkHttpClient(), pauses = listOf(0, 0), patience = 150, pause = 150, together = false) { "http://127.0.0.1:${server.address.port}" }
 
     @Test fun `a model that is slow to begin gets company and the first to speak answers`() {
         status = 200; reply = goodReplies.getValue(Provider.GEMINI)
@@ -405,6 +409,76 @@ class AiClientTest {
         status = 200; reply = goodReplies.getValue(Provider.GEMINI)
         slowModels += hydrogen
         val client = impatient()
+        assertEquals(Status.HARAM, askImpatiently(client, Provider.GEMINI.known(hydrogen)!!).first)
+        assertEquals(listOf(hydrogen), paths)
+    }
+
+    private fun both() = AiClient(OkHttpClient(), pauses = listOf(0, 0), pause = 150, silence = 300) { "http://127.0.0.1:${server.address.port}" }
+
+    @Test fun `a photo goes to both quick models and the first to speak answers`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        slowModels += lite
+        val client = both()
+        val (verdict, took) = askImpatiently(client)
+        assertEquals(Status.HARAM, verdict)
+        assertEquals(listOf(lite, older), paths)
+        assertEquals(older, client.answeredBy?.id)
+        assertTrue("nobody waits for the slow one: $took ms", took < 900)
+        assertEquals("nothing was overloaded", 0, client.waits)
+        // Both are asked every time, the one that was quick last time first.
+        paths.clear(); slowModels += older
+        askImpatiently(client)
+        assertEquals(listOf(older, lite), paths.take(2))
+        // A typed question goes to one.
+        paths.clear(); slowModels.clear(); reply = stream("""{"candidates":[{"content":{"parts":[{"text":$webJudged}]}}]}""")
+        runBlocking { client.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, Findings("Ingredients: gelatin", emptyList(), null)) }
+        assertEquals(listOf(lite), paths)
+    }
+
+    @Test fun `if one of the two can't, the other answers and nobody else is asked`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        busyModels += older; slowModels += lite
+        val client = both()
+        assertEquals(Status.HARAM, askImpatiently(client).first)
+        assertTrue("$paths", hydrogen !in paths)
+        assertEquals(lite, client.answeredBy?.id)
+        // The third is for when both can't.
+        paths.clear(); slowModels.clear(); busyModels += lite
+        assertEquals(Status.HARAM, askImpatiently(both()).first)
+        assertEquals(setOf(lite, older, hydrogen), paths.toSet())
+        assertEquals(hydrogen, paths.last())
+    }
+
+    @Test fun `if both keep silent they are asked again`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        deafModels += lite; deafModels += older
+        val (verdict, took) = askImpatiently(both())
+        assertEquals(Status.HARAM, verdict)
+        assertEquals(listOf(lite, older, older), paths)
+        assertTrue("the second try is answered: $took ms", took < 900)
+    }
+
+    @Test fun `a stuck answer is replaced by the finished one of the other model`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        stuckModels += lite; stuckModels += older; slowModels += older
+        // The older one begins last and is just as slow, so the first one gets through by itself.
+        val patient = AiClient(OkHttpClient(), pauses = listOf(0, 0), pause = 5_000) { "http://127.0.0.1:${server.address.port}" }
+        assertEquals(Status.HARAM, askImpatiently(patient).first)
+        assertEquals(lite, patient.answeredBy?.id)
+        // Without patience whoever is done first counts.
+        paths.clear(); stuckModels.remove(older); slowModels.clear()
+        val client = both()
+        val (verdict, took) = askImpatiently(client)
+        assertEquals(Status.HARAM, verdict)
+        assertEquals(older, client.answeredBy?.id)
+        assertTrue("$took ms", took < 900)
+    }
+
+    @Test fun `a wrong key and a stronger model aren't tried twice`() {
+        val client = both()
+        status = 400; reply = """{"error":{"code":400,"message":"API key not valid.","details":[{"reason":"API_KEY_INVALID"}]}}"""
+        assertEquals(AiError.INVALID_KEY, try { askImpatiently(client); null } catch (e: AiException) { e.error })
+        paths.clear(); status = 200; reply = goodReplies.getValue(Provider.GEMINI); slowModels += hydrogen
         assertEquals(Status.HARAM, askImpatiently(client, Provider.GEMINI.known(hydrogen)!!).first)
         assertEquals(listOf(hydrogen), paths)
     }
