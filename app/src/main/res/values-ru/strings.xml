@@ -200,7 +200,7 @@
     <string name="err_rejected_text">Повторите или выберите другую модель ИИ в настройках.</string>
     <string name="err_detail">Ответ %1$s: %2$s</string>
     <string name="searching_web">Ищем в интернете</string>
-    <string name="searching_web_text">Узнаём, из чего состоит %s. Это может занять полминуты.</string>
+    <string name="searching_web_text">Узнаём, из чего состоит %s. Обычно это занимает 10-20 секунд.</string>
     <string name="web_exact">Состав найден в интернете</string>
     <string name="web_similar">В интернете найден похожий продукт</string>
     <string name="web_note">Состав вашего продукта может отличаться, сверьте его с упаковкой.</string>
@@ -235,10 +235,11 @@
     <string name="ai_halal_web_text">ИИ нашёл состав в интернете, и в нём нет ничего харамного или сомнительного.</string>
     <string name="ai_found">Что выяснил ИИ</string>
     <string name="search_deeper">Искать глубже с ИИ</string>
-    <string name="search_deeper_doubts">ИИ узнает в интернете, из чего сделаны сомнительные ингредиенты. Это может занять полминуты.</string>
-    <string name="search_deeper_ingredients">ИИ узнает в интернете, из чего состоит этот продукт. Это может занять полминуты.</string>
-    <string name="searching_doubts">Узнаём, из чего сделаны сомнительные ингредиенты. Это может занять полминуты.</string>
-    <string name="searching_ingredients">Узнаём, из чего состоит этот продукт. Это может занять полминуты.</string>
+    <string name="search_deeper_doubts">ИИ узнает в интернете, из чего сделаны сомнительные ингредиенты. Обычно это занимает 10-20 секунд.</string>
+    <string name="search_deeper_ingredients">ИИ узнает в интернете, из чего состоит этот продукт. Обычно это занимает 10-20 секунд.</string>
+    <string name="searching_doubts">Узнаём, из чего сделаны сомнительные ингредиенты. Обычно это занимает 10-20 секунд.</string>
+    <string name="searching_ingredients">Узнаём, из чего состоит этот продукт. Обычно это занимает 10-20 секунд.</string>
+    <string name="known_so_far">Пока без подтверждения, только по памяти ИИ:</string>
     <string name="doubts_title">Что ИИ нашёл в интернете</string>
     <string name="doubts_note">ИИ может неверно понять страницу. Если для вас это важно, откройте ссылки.</string>
     <string name="key_saved_for">Ключ %s сохранён</string>

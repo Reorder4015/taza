@@ -201,7 +201,7 @@
     <string name="err_rejected_text">Try again, or choose another AI model in Settings.</string>
     <string name="err_detail">Answer from %1$s: %2$s</string>
     <string name="searching_web">Searching the internet</string>
-    <string name="searching_web_text">Looking for what %s is made of. It can take half a minute.</string>
+    <string name="searching_web_text">Looking for what %s is made of. It usually takes 10 to 20 seconds.</string>
     <string name="web_exact">Ingredients found on the internet</string>
     <string name="web_similar">A similar product was found on the internet</string>
     <string name="web_note">The recipe can differ from yours, so compare it with your package.</string>
@@ -236,10 +236,11 @@
     <string name="ai_halal_web_text">AI found the ingredients on the internet, and nothing in them is haram or doubtful.</string>
     <string name="ai_found">What AI found out</string>
     <string name="search_deeper">Search deeper with AI</string>
-    <string name="search_deeper_doubts">AI looks on the internet for what the doubtful ingredients are made from. It can take half a minute.</string>
-    <string name="search_deeper_ingredients">AI looks on the internet for what this product is made of. It can take half a minute.</string>
-    <string name="searching_doubts">Finding out what the doubtful ingredients are made from. It can take half a minute.</string>
-    <string name="searching_ingredients">Finding out what this product is made of. It can take half a minute.</string>
+    <string name="search_deeper_doubts">AI looks on the internet for what the doubtful ingredients are made from. It usually takes 10 to 20 seconds.</string>
+    <string name="search_deeper_ingredients">AI looks on the internet for what this product is made of. It usually takes 10 to 20 seconds.</string>
+    <string name="searching_doubts">Finding out what the doubtful ingredients are made from. It usually takes 10 to 20 seconds.</string>
+    <string name="searching_ingredients">Finding out what this product is made of. It usually takes 10 to 20 seconds.</string>
+    <string name="known_so_far">Not confirmed yet, only what AI remembers:</string>
     <string name="doubts_title">What AI found on the internet</string>
     <string name="doubts_note">AI can misread a page, so open the links if it matters to you.</string>
     <string name="key_saved_for">%s key is saved</string>

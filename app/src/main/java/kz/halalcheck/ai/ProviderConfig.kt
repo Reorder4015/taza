@@ -61,8 +61,8 @@ enum class Provider(
     /** Tried in this order until the key is allowed to use one. */
     val searches: List<WebSearch> = listOf(WebSearch.MODEL),
     /**
-     * Who takes over when the chosen model is overloaded or used up, in this order. A photo goes to the first two quick
-     * ones at once, see AiClient.race. Only for a provider that has several
+     * Who takes over when the chosen model is overloaded or used up, in this order. The first two quick ones are
+     * always asked at once, see AiClient.race. Only for a provider that has several
      * models in its free tier: nobody should pay for a model they didn't choose.
      */
     private val backups: List<AiModel> = emptyList(),

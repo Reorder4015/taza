@@ -16,6 +16,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kz.halalcheck.ai.AiModel
 import kz.halalcheck.ai.Provider
+import kz.halalcheck.ai.WebSearch
 
 /** The models a provider offers, the recommended one first. [loadedAt] is in milliseconds, 0 for the list that came with the app. */
 @Serializable
@@ -73,6 +74,18 @@ class Settings(context: Context) {
     }.toMap()
 
     fun setPlainer(model: String, level: Int) = prefs.edit { putString("plainer_$model", "$level ${System.currentTimeMillis() / DAY}") }
+
+    /** The provider's ways to search the web, starting with the one that worked last. After a week the usual first one gets another chance. */
+    fun searches(provider: Provider): List<WebSearch> {
+        val (name, day) = prefs.getString("search_${provider.name}", null)?.split(' ')?.takeIf { it.size == 2 } ?: return provider.searches
+        if (System.currentTimeMillis() / DAY - (day.toLongOrNull() ?: 0) !in 0..6) return provider.searches
+        return provider.searches.sortedByDescending { it.name == name }
+    }
+
+    fun setSearch(provider: Provider, search: WebSearch?) {
+        if (search != null && searches(provider).first() == search) return
+        prefs.edit { if (search == null) remove("search_${provider.name}") else putString("search_${provider.name}", "${search.name} ${System.currentTimeMillis() / DAY}") }
+    }
 
     var wallpaperColors: Boolean
         get() = prefs.getBoolean("wallpaper_colors", false)

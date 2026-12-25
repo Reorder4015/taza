@@ -62,6 +62,8 @@ It takes two requests, because a model that has to search, judge and fill in a f
 1. **Look up** (`AiClient.research`). A plain question with a plain answer, the way a person would ask an AI: the product's name and the word "ingredients". The provider's own web search does the work: `googleSearch` (Gemini), `web_search` (Claude, OpenAI, Grok). The app visits no page itself. If no page has the very product, the closest one will do, and the answer says so.
 2. **Judge** (`AiClient.judgeFindings`). The findings go back without search, and come out as EXACT (this very product), SIMILAR (a close one, or this kind of product in general) or NONE, with the ingredient list. The app judges that list like any other, so the bundled database overrules the model.
 
+The web takes several seconds, so the quick models are asked at the same moment what they know by themselves. That is on the screen after one or two seconds, marked as not confirmed, while the search goes on. It changes neither the verdict nor the list. Only if the search ends with nothing does it become the answer, as "From what AI remembers".
+
 If the second step fails, the first one isn't lost. The app shows the pages it found, says that nobody has judged them yet, and the next press of the button repeats only the second step.
 
 Google's free models are overloaded now and then (`503 UNAVAILABLE`), each on its own. So the app gives the chosen model a second try, then asks the other free ones (`backups` in `ai/ProviderConfig.kt`), and the answer names the model that gave it. This goes for photos too. Other providers have no free models, so there the app only tries the chosen one again.
@@ -74,14 +76,25 @@ Google refuses its search to keys without billing on the models the app offers. 
 | `gemini-2.5-flash-lite` | 500 | only for accounts that used the 2.5 models before |
 | `gemini-live-1` | 20 | made for talking, so it runs over a WebSocket and hands the list over as a function call; its voice is thrown away |
 
-The live model likes to answer from memory. Findings that come without a single page are sent back once, with the request to search first. If it still doesn't search, its answer counts as memory.
+The way that worked last is tried first for a week, so nobody waits for the same refusals every time.
+
+The live model sends its links only when it is done speaking, and it speaks as slowly as a person. That is why it is told to work in silence, to hand the findings over as a function call, and to say one short sentence afterwards: Google attaches links only to what is said. If it starts reading aloud, it is told to stop. The findings are judged while the links are still on their way. Measured on a Pixel 9 with a free key on 25 December 2026, one or two searches each:
+
+| | Findings | Links |
+|---|---|---|
+| Told to say where it found it, then sent back for lack of pages (1.9.0, one search by a user) | 38 s | none after 45 s |
+| Answers aloud, 60 words | 25 to 27 s | with the last word |
+| Silent, then only "Done" | 6 s | none |
+| Silent, then one short sentence (1.9.1) | 3 s | 7 to 8 s |
+
+It also likes to answer from memory. It has to name the website along with its findings, and Google has to report a search. If either is missing, it is asked once more to search first. If it still doesn't, its answer counts as memory.
 
 To see how a search went, run `adb shell setprop log.tag.Taza DEBUG` and then `adb logcat -s Taza`. The log has times, counts and refusals in it, never the key, the product or the answer. It is off otherwise.
 
 A refused way is skipped for ten minutes.
 
 - Links come only from the sources the provider reports next to the reply, never from the text the model writes (`ai/WebPages.kt`). For Gemini, Google's search suggestions are shown with them, which its terms ask for.
-- If no search is allowed, or it brings nothing, the model says what it knows, and the answer is shown as "From what AI remembers". Such an answer is never green and never "haram" without doubt: at best it says that nothing haram is known but that it isn't confirmed, and there is a button to search the web by hand. A bare barcode is never answered from memory.
+- If no search is allowed, or it brings nothing or names no page, what the model said is shown as "From what AI remembers". Such an answer is never green and never "haram" without doubt: at best it says that nothing haram is known but that it isn't confirmed, and there is a button to search the web by hand. A bare barcode is never answered from memory.
 - If the search didn't run, the result says so, with the provider's own reason.
 - A halal certificate on a web page doesn't count for the package in the shopper's hand.
 
@@ -90,7 +103,7 @@ A refused way is skipped for ten minutes.
 - The connection to the AI service is opened while the camera is still open.
 - The photo is shrunk to 1024 px and loses its metadata before it is sent.
 - The reply is read while it is being written. The model writes the ingredients first, then what looks wrong, then the verdict, and only then the explanation. A warning shows as soon as it is written, the verdict as soon as the ingredient list is complete.
-- The photo goes to both quick Gemini models at once, and the one that begins first gives the answer. The other one is only a reserve in case that answer gets stuck. If both keep silent for 3 seconds, they are asked again. Typed questions go to one model, and the second is only asked if the first is slow. Someone who picked a stronger model gets that one alone.
+- The photo goes to both quick Gemini models at once, and the one that begins first gives the answer. The other one is only a reserve in case that answer gets stuck. If both keep silent for 3 seconds, they are asked again. Every other question goes the same way. Someone who picked a stronger model gets that one alone.
 
 The numbers behind this, from a Pixel 9 with a free key on 25 December 2026 (three labels, two rounds, time until the verdict was written):
 

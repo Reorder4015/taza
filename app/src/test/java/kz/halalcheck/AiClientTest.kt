@@ -21,7 +21,6 @@ import kz.halalcheck.ai.AiError
 import kz.halalcheck.ai.AiException
 import kz.halalcheck.ai.AiModel
 import kz.halalcheck.ai.AiPrompt
-import kz.halalcheck.ai.Findings
 import kz.halalcheck.ai.Provider
 import kz.halalcheck.ai.Question
 import kz.halalcheck.ai.WebSearch
@@ -97,7 +96,7 @@ class AiClientTest {
         }
         start()
     }
-    /** Asks one model after the other, as for a typed question. What is different for a photo is tested with [both]. */
+    /** Asks one model after the other, as the app did before 1.9.0. The usual way, both at once, is tested with [both]. */
     private val client = AiClient(OkHttpClient(), pauses = listOf(0, 0), together = false) { "http://127.0.0.1:${server.address.port}" }
 
     @After fun stop() {
@@ -335,7 +334,7 @@ class AiClientTest {
         assertEquals(listOf(lite, older, hydrogen), paths)
 
         val fresh = AiClient(OkHttpClient(), pauses = listOf(0, 0)) { "http://127.0.0.1:${server.address.port}" }
-        fun judge() = runBlocking { fresh.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, Findings("Ingredients: gelatin", emptyList(), null)) }
+        fun judge() = runBlocking { fresh.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, "Ingredients: gelatin") }
         paths.clear(); busyModels += hydrogen
         val error = try { judge(); null } catch (e: AiException) { e }
         assertEquals("once more at the end", listOf(lite, older, hydrogen, lite), paths)
@@ -429,10 +428,14 @@ class AiClientTest {
         paths.clear(); slowModels += older
         askImpatiently(client)
         assertEquals(listOf(older, lite), paths.take(2))
-        // A typed question goes to one.
-        paths.clear(); slowModels.clear(); reply = stream("""{"candidates":[{"content":{"parts":[{"text":$webJudged}]}}]}""")
-        runBlocking { client.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, Findings("Ingredients: gelatin", emptyList(), null)) }
-        assertEquals(listOf(lite), paths)
+    }
+
+    @Test fun `a question without a photo goes to both as well`() {
+        status = 200; slowModels += lite; reply = stream("""{"candidates":[{"content":{"parts":[{"text":$webJudged}]}}]}""")
+        val client = both()
+        runBlocking { client.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, null) }
+        assertEquals(listOf(lite, older), paths)
+        assertEquals(older, client.answeredBy?.id)
     }
 
     @Test fun `if one of the two can't, the other answers and nobody else is asked`() {
@@ -521,7 +524,7 @@ class AiClientTest {
         ),
     )
     private val question = AiPrompt.webRequest("Ibufen", medicine = true)
-    private fun research(provider: Provider, search: WebSearch? = WebSearch.MODEL) = runBlocking { client.research(provider, provider.recommendedModel, "secret-key", Question.INGREDIENTS, question, search) }
+    private fun research(provider: Provider, search: WebSearch = WebSearch.MODEL) = runBlocking { client.research(provider, provider.recommendedModel, "secret-key", Question.INGREDIENTS, question, search) }
 
     @Test fun `asks the web a plain question and reports the sources`() = webReplies.forEach { (provider, body) ->
         status = 200; reply = body
@@ -535,27 +538,33 @@ class AiClientTest {
 
     @Test fun `the findings are judged in a second step`() {
         status = 200; reply = stream("""{"candidates":[{"content":{"parts":[{"text":$webJudged}]}}]}""")
-        val findings = Findings("Ingredients: ibuprofen, glycerol, gelatin", listOf(WebPage("vidal.ru", "https://vidal.ru")), "chips")
+        val findings = "Ingredients: ibuprofen, glycerol, gelatin"
         val web = runBlocking { client.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, findings) }
         assertEquals(Match.SIMILAR, web.match)
-        assertEquals(findings.pages, web.pages)
         assertEquals("links the model wrote itself are dropped", "ibuprofen, glycerol, gelatin", web.answer.ingredientsText)
         assertTrue("the notes go along", "The notes:\\nIngredients: ibuprofen" in lastBody && "Product: Ibufen" in lastBody)
         assertTrue("no second search", "googleSearch" !in lastBody && "responseSchema" in lastBody)
     }
 
-    @Test fun `a key without web search is told apart and memory needs no tool`() {
+    @Test fun `a key without web search is told apart`() {
         status = 429; reply = """{"error":{"code":429,"message":"You exceeded your current quota for search grounding.","status":"RESOURCE_EXHAUSTED"}}"""
         val error = try { research(Provider.GEMINI); null } catch (e: AiException) { e.error }
         assertEquals(AiError.LIMIT, error)
         assertEquals("asked once", 1, bodies.size)
         status = 200; reply = stream("""{"candidates":[{"content":{"parts":[{"text":$webText}]}}]}""")
-        val remembered = research(Provider.GEMINI, search = null)
-        assertEquals(emptyList<Any>(), remembered.pages)
-        assertFalse("googleSearch" in lastBody)
-        assertTrue("You can't search the web now" in lastBody)
         research(Provider.GEMINI, WebSearch.OLDER)
         assertTrue(lastPath, "gemini-2.5-flash-lite" in lastPath && "googleSearch" in lastBody)
+    }
+
+    @Test fun `what the model knows by itself comes without a search`() {
+        status = 200; reply = stream("""{"candidates":[{"content":{"parts":[{"text":${JsonPrimitive("""{"match":"SIMILAR","product_name":"Gummies","brand":"","medicine":false,"ingredients_text":"sugar, gelatin","additives":[],"flagged":[],"verdict":"MUSHBOOH","explanation":"Gelatin is often from pigs."}""")}}]}}]}""")
+        val known = runBlocking { client.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, null) }
+        assertEquals(Match.SIMILAR, known.match)
+        assertTrue(lastBody, "You can't search the web now" in lastBody && "googleSearch" !in lastBody && "The notes:" !in lastBody)
+        reply = stream("""{"candidates":[{"content":{"parts":[{"text":${JsonPrimitive("""{"ingredients":[{"number":1,"about":"GENERAL","status":"HALAL","reason":"From rapeseed oil."}],"explanation":""}""")}}]}}]}""")
+        val doubts = runBlocking { client.judgeDoubts(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, "Doubtful ingredients:\n1. E442", null) }
+        assertEquals("From rapeseed oil.", doubts.findings.getValue(0).reason)
+        assertTrue(lastBody, "You can't search the web now" in lastBody && "notes about them" !in lastBody)
     }
 
     /** A bare-bones WebSocket server: one connection, [talk] gets a way to read and one to write. Messages go out in binary frames, as Google sends them. */
@@ -592,89 +601,120 @@ class AiClientTest {
             serving.join(5_000)
         }
     }
-    private fun AiClient.searchLive(about: Question = Question.INGREDIENTS) = runBlocking { research(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", about, question, WebSearch.LIVE) }
-    private val grounding = """{"serverContent":{"groundingMetadata":{"groundingChunks":[{"web":{"uri":"https://vertexaisearch.cloud.google.com/r/1","title":"vidal.ru"}}]}}}"""
+    private fun AiClient.searchLive(about: Question = Question.INGREDIENTS, onText: (String) -> Unit = { }) =
+        runBlocking { research(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", about, question, WebSearch.LIVE, onText) }
+    private val grounding = """{"serverContent":{"groundingMetadata":{"webSearchQueries":["a"],"groundingChunks":[{"web":{"uri":"https://vertexaisearch.cloud.google.com/r/1","title":"vidal.ru"}}]}}}"""
+    private val done = """{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}"""
 
-    @Test fun `the live model hands over the list and its links`() {
+    /** Without a [website] the model admits that it didn't search. */
+    private fun call(id: Int, found: String, website: String = "vidal.ru") =
+        """{"toolCall":{"functionCalls":[{"id":"$id","name":"save_findings","args":{"found":"$found","product":"Ibufen","ingredients":"list $id","website":"$website"}}]}}"""
+
+    @Test fun `the live model hands over the list, and its links after a few words`() {
         val heard = mutableListOf<String>()
+        val early = mutableListOf<String>()
         live({ read, write, _ ->
             heard += read()
             write("""{"setupComplete":{}}""")
             heard += read()
             write("""{"serverContent":{"modelTurn":{"parts":[{"inlineData":{"mimeType":"audio/pcm","data":"AAAA"}}]},"outputTranscription":{"text":"One moment"}}}""")
             write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IN_PROGRESS"}}""")
-            write("""{"toolCall":{"functionCalls":[{"id":"7","name":"save_findings","args":{"found":"this product","product":"Ibufen","ingredients":"ibuprofen, E1520"}}]}}""")
+            write(call(7, "this product"))
+            heard += read()
             Thread.sleep(300)
-            write(grounding) // The links may come a moment later.
+            assertEquals("the list doesn't wait for the links", 1, early.size)
+            write(grounding)
         }) { client, head ->
-            val found = client.searchLive()
-            assertEquals("Found: this product\nProduct: Ibufen\nIngredients: ibuprofen, E1520\nNotes: ", found.text)
+            val found = client.searchLive(onText = early::add)
+            assertEquals("Found: this product\nProduct: Ibufen\nIngredients: list 7\nNotes: ", found.text)
+            assertEquals(listOf(found.text), early)
             assertEquals(listOf("vidal.ru"), found.pages.map { it.title })
             assertTrue("the key is in a header, not in the address", "x-goog-api-key: secret-key" in head() && "secret-key" !in head().lines().first())
         }
-        assertTrue(heard[0], "models/gemini-live-1" in heard[0] && "googleSearch" in heard[0] && "save_findings" in heard[0] && "secret-key" !in heard[0])
+        assertTrue(heard[0], "models/gemini-live-1" in heard[0] && "googleSearch" in heard[0] && "save_findings" in heard[0] && "You work in silence" in heard[0] && "plain text" !in heard[0] && "secret-key" !in heard[0])
         assertTrue(heard[1], "realtimeInput" in heard[1] && "Product: Ibufen" in heard[1])
-        assertEquals("nothing had to be sent back", 2, heard.size)
+        assertTrue(heard[2], "toolResponse" in heard[2] && "\"id\":\"7\"" in heard[2] && "Saved" in heard[2])
     }
-
-    private fun call(id: Int, found: String) = """{"toolCall":{"functionCalls":[{"id":"$id","name":"save_findings","args":{"found":"$found","product":"Ibufen","ingredients":"list $id"}}]}}"""
 
     @Test fun `findings without a search are sent back and the searched ones count`() {
         var reply = ""
+        val early = mutableListOf<String>()
         live({ read, write, _ ->
             read(); write("""{"setupComplete":{}}"""); read()
-            write(call(1, "a similar product"))
+            write(call(1, "a similar product", website = ""))
             reply = read()
             write(grounding) // Links alone don't make the first, remembered list a searched one.
             write("""{"serverContent":{"modelTurn":{"parts":[]}}}""")
             write(call(2, "this product"))
             read()
         }) { client, _ ->
-            val found = client.searchLive()
+            val found = client.searchLive(onText = early::add)
             assertTrue(found.text, "this product" in found.text && "list 2" in found.text)
+            assertEquals("only what was searched is worth judging", listOf(found.text), early)
             assertEquals(listOf("vidal.ru"), found.pages.map { it.title })
         }
-        assertTrue(reply, "toolResponse" in reply && "\"id\":\"1\"" in reply && "Use Google Search now" in reply)
+        assertTrue(reply, "toolResponse" in reply && "Use Google Search now" in reply)
     }
 
     @Test fun `a live model that never searches is taken for memory`() = live({ read, write, _ ->
         read(); write("""{"setupComplete":{}}"""); read()
-        write(call(1, "this product"))
+        write(call(1, "this product", website = ""))
         assertTrue("sent back", "Use Google Search now" in read())
-        write(call(2, "this product"))
+        write(call(2, "this product", website = ""))
         assertTrue("not a second time", "Saved" in read())
-        write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}""")
+        write(done)
     }) { client, _ ->
         val found = client.searchLive()
         assertTrue("list 2" in found.text)
         assertEquals(emptyList<WebPage>(), found.pages)
     }
 
-    @Test fun `the live model names its pages when asked`() = live({ read, write, _ ->
+    @Test fun `a website that Google knows nothing of doesn't count`() = live({ read, write, _ ->
+        read(); write("""{"setupComplete":{}}"""); read()
+        write(call(1, "this product"))
+        assertTrue("Saved" in read())
+        write(done) // No word of a search.
+        assertTrue("Use Google Search now" in read())
+        write(grounding); write(done)
+    }) { client, _ ->
+        val found = client.searchLive()
+        assertTrue("list 1" in found.text)
+        assertEquals("the pages came after the list", emptyList<WebPage>(), found.pages)
+    }
+
+    @Test fun `the live model is asked again for its pages`() = live({ read, write, _ ->
         read(); write("""{"setupComplete":{}}"""); read()
         write(call(1, "this product")); read()
-        write("""{"serverContent":{"groundingMetadata":{"webSearchQueries":["a","b"]}}}""") // As seen from Google: searched, but no links.
-        write(call(2, "this product"))
-        assertTrue("on which websites" in read())
+        write("""{"serverContent":{"groundingMetadata":{"webSearchQueries":["a","b"]}}}"""); write(done) // As seen from Google: searched, but no links.
+        assertTrue("one more fact" in read())
         write("""{"serverContent":{"outputTranscription":{"text":"I found it on vidal.ru."}}}""")
         write(grounding)
     }) { client, _ ->
         val found = client.searchLive()
-        assertTrue("list 2" in found.text)
+        assertTrue("list 1" in found.text)
         assertEquals(listOf("vidal.ru"), found.pages.map { it.title })
     }
 
     @Test fun `pages that come after the findings were sent back don't vouch for them`() = live({ read, write, _ ->
         read(); write("""{"setupComplete":{}}"""); read()
-        write(call(1, "this product")); read()
-        write(grounding)
-        write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}""")
-        assertTrue("reminded", "save_findings" in read())
-        write("""{"serverContent":{"turnComplete":true,"interactionStatus":"IDLE"}}""")
+        write(call(1, "this product", website = "")); read()
+        write(grounding); write(done)
     }) { client, _ ->
         val found = client.searchLive()
         assertTrue("list 1" in found.text)
         assertEquals(emptyList<WebPage>(), found.pages)
+    }
+
+    @Test fun `a live model that reads the list aloud is stopped`() = live({ read, write, _ ->
+        read(); write("""{"setupComplete":{}}"""); read()
+        repeat(4) { write("""{"serverContent":{"outputTranscription":{"text":"sugar, glucose syrup, wheat flour, palm fat, "}}}""") }
+        assertTrue("Stop talking" in read())
+        write(call(1, "this product")); read()
+        write(grounding)
+    }) { client, _ ->
+        val found = client.searchLive()
+        assertTrue("list 1" in found.text)
+        assertEquals(1, found.pages.size)
     }
 
     @Test fun `a spoken answer of the live model is better than none`() = live({ read, write, _ ->
@@ -699,7 +739,7 @@ class AiClientTest {
         val setup = read()
         assertTrue(setup, "\"findings\"" in setup && "This product:" in setup && "Brand and full name" !in setup)
         write("""{"setupComplete":{}}"""); read()
-        write("""{"toolCall":{"functionCalls":[{"id":"1","name":"save_findings","args":{"findings":"1. In general: rapeseed oil"}}]}}"""); read()
+        write("""{"toolCall":{"functionCalls":[{"id":"1","name":"save_findings","args":{"findings":"1. In general: rapeseed oil","website":"efsa"}}]}}"""); read()
         write(grounding)
     }) { client, _ -> assertEquals("Findings: 1. In general: rapeseed oil", client.searchLive(Question.DOUBTS).text) }
 
@@ -708,14 +748,13 @@ class AiClientTest {
         assertEquals("Product: Cadburys Freddo\nThe package has a vegetarian mark.\nIngredient list: Milk, sugar, E442, E476\nDoubtful ingredients:\n1. E442\n2. E471 Mono- and diglycerides", request)
         val judged = """{"ingredients":[{"number":1,"about":"GENERAL","status":"HALAL","reason":"From rapeseed oil — no alcohol [1]."},{"number":2,"about":"PRODUCT","status":"MUSHBOOH","reason":"Not stated."}],"explanation":"One is clear."}"""
         status = 200; reply = stream("""{"candidates":[{"content":{"parts":[{"text":${JsonPrimitive(judged)}}]}}]}""")
-        val findings = Findings("1. In general: rapeseed oil", listOf(WebPage("cadbury.co.uk", "https://cadbury.co.uk")), null)
+        val findings = "1. In general: rapeseed oil"
         val read = runBlocking { client.judgeDoubts(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.RU, request, findings) }
         assertEquals(setOf(0, 1), read.findings.keys)
         assertEquals(Status.HALAL, read.findings.getValue(0).status)
         assertFalse(read.findings.getValue(0).aboutProduct)
         assertTrue(read.findings.getValue(0).reason, read.findings.getValue(0).reason.startsWith("From rapeseed oil, no alcohol"))
         assertTrue(read.findings.getValue(1).aboutProduct)
-        assertEquals(findings.pages, read.pages)
         assertTrue("no second search", "googleSearch" !in lastBody && "responseSchema" in lastBody && "in Russian" in lastBody)
     }
 
@@ -729,7 +768,7 @@ class AiClientTest {
     @Test fun `what a model refused once is remembered for the next start`() {
         val learned = mutableMapOf<String, Int>()
         val model = Provider.GEMINI.recommendedModel
-        fun client(known: Map<String, Int>) = AiClient(OkHttpClient(), pauses = emptyList(), plainer = known, onPlainer = { id, level -> learned[id] = level }) { "http://127.0.0.1:${server.address.port}" }
+        fun client(known: Map<String, Int>) = AiClient(OkHttpClient(), pauses = emptyList(), plainer = known, onPlainer = { id, level -> learned[id] = level }, together = false) { "http://127.0.0.1:${server.address.port}" }
         first += 400 to """{"error":{"code":400,"message":"The specified schema produces a constraint that has too many states."}}"""
         status = 200; reply = goodReplies.getValue(Provider.GEMINI)
         runBlocking { client(emptyMap()).ask(Provider.GEMINI, model, "k", Madhab.HANAFI, Language.EN, "Check", null) }
@@ -762,14 +801,14 @@ class AiClientTest {
     }
 
     @Test fun `no prompt has stray indents`() {
-        val texts = listOf(AiPrompt.system(Madhab.HANAFI, Language.EN), AiPrompt.webSystem(Madhab.HANAFI, Language.EN))
+        val texts = listOf(AiPrompt.system(Madhab.HANAFI, Language.EN), AiPrompt.webSystem(Madhab.HANAFI, Language.EN), AiPrompt.webSystem(Madhab.HANAFI, Language.EN, notes = false))
         for (text in texts) {
             assertTrue(text.startsWith("You check products"))
             assertTrue(text, text.lines().none { it.startsWith("    ") })
             assertTrue("Hanafi school: from the sea" in text && "MUSHBOOH: could be halal" in text)
         }
         assertTrue(AiPrompt.doubtsJudge(Madhab.HANAFI, Language.EN).run { lines().none { it.startsWith("    ") } && "MUSHBOOH: could be halal" in this })
-        for (question in Question.entries) for (search in listOf(true, false)) assertTrue(AiPrompt.lookUpSystem(question, search).lines().none { it.startsWith("    ") })
+        for (question in Question.entries) assertTrue(AiPrompt.lookUpSystem(question).lines().none { it.startsWith("    ") })
     }
 
     @Test fun `small gaps in a free-form reply are filled with care`() {

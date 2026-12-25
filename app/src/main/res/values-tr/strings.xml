@@ -200,7 +200,7 @@
     <string name="err_rejected_text">Tekrar deneyin veya Ayarlar\'dan başka bir yapay zekâ modeli seçin.</string>
     <string name="err_detail">%1$s yanıtı: %2$s</string>
     <string name="searching_web">İnternette aranıyor</string>
-    <string name="searching_web_text">%s ürününün içeriği aranıyor. Yarım dakika sürebilir.</string>
+    <string name="searching_web_text">%s ürününün içeriği aranıyor. Genellikle 10-20 saniye sürer.</string>
     <string name="web_exact">İçindekiler internette bulundu</string>
     <string name="web_similar">İnternette benzer bir ürün bulundu</string>
     <string name="web_note">Sizdeki ürünün içeriği farklı olabilir, ambalajla karşılaştırın.</string>
@@ -235,10 +235,11 @@
     <string name="ai_halal_web_text">Yapay zekâ içindekileri internette buldu. İçinde haram veya şüpheli bir şey yok.</string>
     <string name="ai_found">Yapay zekâ ne buldu</string>
     <string name="search_deeper">Yapay zekâ ile derin ara</string>
-    <string name="search_deeper_doubts">Yapay zekâ, şüpheli maddelerin neyden yapıldığını internette araştırır. Yarım dakika sürebilir.</string>
-    <string name="search_deeper_ingredients">Yapay zekâ, bu ürünün neyden yapıldığını internette araştırır. Yarım dakika sürebilir.</string>
-    <string name="searching_doubts">Şüpheli maddelerin neyden yapıldığı araştırılıyor. Yarım dakika sürebilir.</string>
-    <string name="searching_ingredients">Bu ürünün neyden yapıldığı araştırılıyor. Yarım dakika sürebilir.</string>
+    <string name="search_deeper_doubts">Yapay zekâ, şüpheli maddelerin neyden yapıldığını internette araştırır. Genellikle 10-20 saniye sürer.</string>
+    <string name="search_deeper_ingredients">Yapay zekâ, bu ürünün neyden yapıldığını internette araştırır. Genellikle 10-20 saniye sürer.</string>
+    <string name="searching_doubts">Şüpheli maddelerin neyden yapıldığı araştırılıyor. Genellikle 10-20 saniye sürer.</string>
+    <string name="searching_ingredients">Bu ürünün neyden yapıldığı araştırılıyor. Genellikle 10-20 saniye sürer.</string>
+    <string name="known_so_far">Henüz doğrulanmadı, yalnızca yapay zekânın hatırladıkları:</string>
     <string name="doubts_title">Yapay zekânın internette buldukları</string>
     <string name="doubts_note">Yapay zekâ bir sayfayı yanlış anlayabilir. Sizin için önemliyse bağlantıları açın.</string>
     <string name="key_saved_for">%s anahtarı kayıtlı</string>

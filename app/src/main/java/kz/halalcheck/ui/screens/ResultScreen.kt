@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -227,7 +229,7 @@ private fun NotFound(vm: AppViewModel, state: ScanState.NotFound) {
         val again = stringResource(R.string.scan_again)
         if (hasKey) {
             PrimaryButton(stringResource(R.string.scan_photo), { vm.startScan(ScanMode.PHOTO) }, Modifier.fillMaxWidth(), Icons.Camera)
-            if (!state.searched || problem != null) SecondaryButton(stringResource(R.string.search_deeper), vm::searchDeeper, Modifier.fillMaxWidth(), Icons.Sparkle)
+            if (!state.searched || problem != null) AppButton(stringResource(R.string.search_deeper), vm::searchDeeper, Modifier.fillMaxWidth(), Icons.Sparkle, true, palette.ai.content, palette.ai.container, FontWeight.ExtraBold)
             SecondaryButton(again, { vm.startScan(ScanMode.BARCODE) }, Modifier.fillMaxWidth(), Icons.Barcode)
         } else {
             PrimaryButton(again, { vm.startScan(ScanMode.BARCODE) }, Modifier.fillMaxWidth(), Icons.Barcode)
@@ -337,8 +339,10 @@ private fun Answer(vm: AppViewModel, state: ScanState.Done, front: Boolean, modi
     val ink = palette.ink
     // The photo didn't show the ingredients, but the product database may still have them.
     val open = report.verdict == Verdict.UNKNOWN && state.pending == Pending.RECORD
+    // Nor is anything "not found" while the search is still running.
+    val searching = report.verdict == Verdict.UNKNOWN && state.searching != null
     val title = when {
-        open -> null
+        open || searching -> null
         // Another product looks halal, which says less about the one in hand.
         report.verdict == Verdict.AI_HALAL -> if (state.web?.match == Match.SIMILAR) R.string.web_similar_fine else null
         // Nothing was read off the package and nothing was found either, or only the model's memory speaks for the product.
@@ -349,14 +353,14 @@ private fun Answer(vm: AppViewModel, state: ScanState.Done, front: Boolean, modi
     Column(modifier.fillMaxWidth().padding(start = Edge, end = Edge, top = 8.dp, bottom = 22.dp).animateContentSize().semantics { liveRegion = LiveRegionMode.Polite }) {
         val product = state.product
         if (product != null) ProductTitle(product, state.found, ink)
-        else report.front?.name?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        else state.name.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         BigText(
             stringResource(if (open) R.string.looking_online else report.verdict.word), if (open) 40 else 56, 3,
             Modifier.padding(top = 2.dp).fillMaxWidth().semantics { heading() }, color = ink,
         )
         if (title != null && !open) Text(stringResource(title), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = ink)
         val text = when {
-            open -> null
+            open || searching -> null
             report.verdict == Verdict.HARAM && report.certified -> stringResource(R.string.verdict_conflict_text)
             report.verdict == Verdict.CERTIFIED -> stringResource(R.string.verdict_certified_text)
             report.verdict == Verdict.UNKNOWN && state.searched != null -> stringResource(if (state.web != null) R.string.memory_fine_text else R.string.web_nothing_text)
@@ -395,19 +399,34 @@ private fun DeeperSearch(vm: AppViewModel, state: ScanState.Done) {
         waiting -> if (about) R.string.searching_ingredients else R.string.searching_doubts
         else -> if (about) R.string.search_deeper_ingredients else R.string.search_deeper_doubts
     }
-    Card(Modifier.padding(top = 10.dp)) {
-        Row(
-            (if (waiting) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier.clickable(role = Role.Button, onClick = vm::searchDeeper))
-                .fillMaxWidth().padding(horizontal = Inset, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (waiting) Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp), color = palette.ai.content, strokeWidth = 3.dp) }
-            else IconDisc(Icons.Sparkle, palette.ai, 38.dp)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(if (waiting) R.string.searching_web else R.string.search_deeper), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(text), Modifier.padding(top = 1.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val tint = palette.ai
+    val place = Modifier.padding(horizontal = Margin).padding(top = 14.dp, bottom = 4.dp).fillMaxWidth()
+    // In its own color and with a frame, so that it doesn't pass for one more card with facts.
+    if (!waiting) Surface(vm::searchDeeper, place, shape = MaterialTheme.shapes.large, color = tint.container, contentColor = tint.content, border = BorderStroke(2.dp, tint.content)) {
+        Column(Modifier.padding(14.dp)) {
+            Text(stringResource(text), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium)
+            Row(
+                Modifier.padding(top = 12.dp).fillMaxWidth().clip(MaterialTheme.shapes.medium).background(tint.content).heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Sparkle, contentDescription = null, Modifier.size(22.dp), tint = tint.container)
+                Text(stringResource(R.string.search_deeper), Modifier.weight(1f, fill = false), color = tint.container, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
             }
-            if (!waiting) Icon(Icons.Forward, contentDescription = null, Modifier.size(20.dp))
+        }
+    } else Surface(place, shape = MaterialTheme.shapes.large, color = tint.container, contentColor = tint.content) {
+        Column(Modifier.animateContentSize().padding(Inset).semantics { liveRegion = LiveRegionMode.Polite }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(28.dp), color = tint.content, trackColor = Color.Transparent, strokeWidth = 3.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.searching_web), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(text), Modifier.padding(top = 1.dp), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (state.known.isNotEmpty()) Text(stringResource(R.string.known_so_far), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleSmall)
+            for ((name, words) in state.known) {
+                if (name.isNotBlank()) Text(name, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
+                Text(words, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

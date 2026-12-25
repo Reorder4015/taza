@@ -200,7 +200,7 @@
     <string name="err_rejected_text">Қайталап көріңіз немесе баптаулардан басқа ЖИ моделін таңдаңыз.</string>
     <string name="err_detail">%1$s жауабы: %2$s</string>
     <string name="searching_web">Интернеттен іздеп жатырмыз</string>
-    <string name="searching_web_text">%s неден жасалғанын іздеп жатырмыз. Жарты минуттай уақыт алуы мүмкін.</string>
+    <string name="searching_web_text">%s неден жасалғанын іздеп жатырмыз. Әдетте 10-20 секунд кетеді.</string>
     <string name="web_exact">Құрамы интернеттен табылды</string>
     <string name="web_similar">Интернеттен ұқсас өнім табылды</string>
     <string name="web_note">Сіздің өніміңіздің құрамы өзгеше болуы мүмкін, қаптамасымен салыстырыңыз.</string>
@@ -235,10 +235,11 @@
     <string name="ai_halal_web_text">ЖИ құрамын интернеттен тапты, онда харам не күмәнді ештеңе жоқ.</string>
     <string name="ai_found">ЖИ не анықтады</string>
     <string name="search_deeper">ЖИ-мен тереңірек іздеу</string>
-    <string name="search_deeper_doubts">ЖИ күмәнді ингредиенттердің неден жасалғанын интернеттен іздейді. Жарты минуттай уақыт алуы мүмкін.</string>
-    <string name="search_deeper_ingredients">ЖИ бұл өнімнің неден жасалғанын интернеттен іздейді. Жарты минуттай уақыт алуы мүмкін.</string>
-    <string name="searching_doubts">Күмәнді ингредиенттердің неден жасалғанын іздеп жатырмыз. Жарты минуттай уақыт алуы мүмкін.</string>
-    <string name="searching_ingredients">Бұл өнімнің неден жасалғанын іздеп жатырмыз. Жарты минуттай уақыт алуы мүмкін.</string>
+    <string name="search_deeper_doubts">ЖИ күмәнді ингредиенттердің неден жасалғанын интернеттен іздейді. Әдетте 10-20 секунд кетеді.</string>
+    <string name="search_deeper_ingredients">ЖИ бұл өнімнің неден жасалғанын интернеттен іздейді. Әдетте 10-20 секунд кетеді.</string>
+    <string name="searching_doubts">Күмәнді ингредиенттердің неден жасалғанын іздеп жатырмыз. Әдетте 10-20 секунд кетеді.</string>
+    <string name="searching_ingredients">Бұл өнімнің неден жасалғанын іздеп жатырмыз. Әдетте 10-20 секунд кетеді.</string>
+    <string name="known_so_far">Әзірге расталмаған, тек ЖИ жадындағы мәлімет:</string>
     <string name="doubts_title">ЖИ интернеттен не тапты</string>
     <string name="doubts_note">ЖИ бетті қате түсінуі мүмкін. Сіз үшін маңызды болса, сілтемелерді ашып қараңыз.</string>
     <string name="key_saved_for">%s кілті сақталды</string>
