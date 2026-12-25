@@ -16,9 +16,18 @@ The photo check needs your own AI key from Google, Anthropic, OpenAI or xAI. The
 <p>
   <img src="store/screenshots/1-search.png" width="24%" alt="Search with examples">
   <img src="store/screenshots/2-e-number.png" width="24%" alt="Details of E471">
-  <img src="store/screenshots/3-found-online.png" width="24%" alt="Ingredients found on the internet">
+  <img src="store/screenshots/3-search-deeper.png" width="24%" alt="A doubtful product, with the button to search deeper with AI">
   <img src="store/screenshots/4-ingredients.png" width="24%" alt="A product whose ingredients look halal">
 </p>
+
+## New updated version: 1.9.1
+
+- **New look.** Big, clear answers in color, and labels that fit in all four languages.
+- **Faster photo check.** With Google Gemini, two quick models get your photo at the same time, and the quicker one answers. In our tests that took about 2 seconds.
+- **Faster deeper search.** In our tests it took about 8 seconds, down from about 47. While it searches, you already see what AI remembers, marked as not confirmed.
+- **A clearer button** for "Search deeper with AI".
+
+Already have the app? Download it again below and install it over the old one. Your settings and your key stay.
 
 ## Install it
 
@@ -38,6 +47,8 @@ Only download it from this page. [All versions](https://github.com/Reorder4015/t
 
 <details>
 <summary><b>Установка на русском</b></summary>
+
+**Новая версия 1.9.1:** новый дизайн, более быстрая проверка фото и глубокий поиск, заметная кнопка «Искать глубже с ИИ».
 
 **[Скачать приложение (APK, 8 МБ)](https://github.com/Reorder4015/taza/releases/latest/download/Taza-Halal-Checker.apk)** для телефонов и планшетов с Android 8 или новее. На iPhone не работает.
 
