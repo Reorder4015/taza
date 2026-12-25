@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Size
 import androidx.activity.compose.LocalActivity
@@ -200,9 +201,10 @@ private fun Camera(vm: AppViewModel, mode: ScanMode, onGallery: () -> Unit) {
                     CameraButton(Icons.Gallery, stringResource(R.string.gallery), onClick = onGallery)
                     Shutter(enabled = live && !taking, busy = taking) {
                         taking = true
+                        val pressed = SystemClock.elapsedRealtime()
                         val out = ByteArrayOutputStream()
                         val saved = object : ImageCapture.OnImageSavedCallback {
-                            override fun onImageSaved(results: ImageCapture.OutputFileResults) = vm.onPhoto(out.toByteArray())
+                            override fun onImageSaved(results: ImageCapture.OutputFileResults) = vm.onPhoto(out.toByteArray(), SystemClock.elapsedRealtime() - pressed)
                             override fun onError(exception: ImageCaptureException) = vm.onCameraError()
                         }
                         try {

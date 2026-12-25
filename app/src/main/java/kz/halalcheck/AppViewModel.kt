@@ -69,10 +69,10 @@ sealed interface Screen {
 
 sealed interface ScanState {
     /**
-     * [read] is the ingredient list so far, while a model is still reading the photo. [online] while its record is looked up.
+     * [read] is the ingredient list so far, while a model is still reading the photo.
      * [web] names the product while its ingredients are searched for on the internet.
      */
-    data class Loading(val mode: ScanMode, val read: AiPrompt.Progress? = null, val online: Boolean = false, val web: String? = null) : ScanState
+    data class Loading(val mode: ScanMode, val read: AiPrompt.Progress? = null, val web: String? = null) : ScanState
     /** [searched] when AI has looked for it on the internet too, and [problem] if it couldn't. */
     data class NotFound(val product: Product?, val barcode: String, val searched: Boolean = false, val problem: SearchProblem? = null) : ScanState
     /**
@@ -157,7 +157,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as HalalApp
     private val settings = app.settings
     private val products by lazy { OpenFoodFacts(app.http) }
-    private val ai by lazy { AiClient(app.http, plainer = settings.plainer(), onPlainer = settings::setPlainer, trace = { if (Log.isLoggable(LOG, Log.DEBUG)) Log.d(LOG, it) }) }
+    private val ai by lazy { AiClient(app.http, plainer = settings.plainer(), onPlainer = settings::setPlainer, trace = ::trace) }
 
     var language by mutableStateOf(settings.language)
         private set
@@ -228,6 +228,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             database = app.database.await()
             analyzer = withContext(Dispatchers.Default) { Analyzer(app.database.await()) }
         }
+    }
+
+    private fun trace(text: String) {
+        if (Log.isLoggable(LOG, Log.DEBUG)) Log.d(LOG, text)
     }
 
     // Navigation
@@ -453,7 +457,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onPhoto(uri: Uri) = preparePhoto { PhotoPrep.read(app, uri) }
 
-    fun onPhoto(jpeg: ByteArray) = preparePhoto { jpeg }
+    /** [shutter] is how long the camera took to hand the picture over, in milliseconds. */
+    fun onPhoto(jpeg: ByteArray, shutter: Long) {
+        trace("Camera took $shutter ms, ${jpeg.size / 1024} KB")
+        preparePhoto { jpeg }
+    }
 
     fun onCameraError() {
         scan = ScanState.Failed(ScanMode.PHOTO, ScanError.BAD_PHOTO, provider)
@@ -478,6 +486,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 barcode.cancel()
                 scan = ScanState.Failed(ScanMode.PHOTO, ScanError.BAD_PHOTO, provider)
             } else {
+                trace("Photo ready after ${SystemClock.elapsedRealtime() - startedAt} ms, ${photo.length / 1024} KB to send")
                 checkPhoto(photo, barcode)
             }
         }
@@ -537,7 +546,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         val judge = judge()
         val model = models.getValue(provider)
-        refreshModels(provider, hours = 24)
         val record = async { barcode.await()?.let { lookUp(it) } }
         var byName: Deferred<Product?>? = null
         var early: ScanState.Done? = null
@@ -564,6 +572,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
         recordFirst.cancel()
         val run = run(model)
+        trace("Answer after ${SystemClock.elapsedRealtime() - startedAt} ms by ${run.model.id}")
+        refreshModels(provider, hours = 24) // Not earlier, so that nothing competes with the photo.
         // The model may read the number under a barcode the phone couldn't decode. Its check digit was verified.
         val digits = answer.barcode?.takeIf { it != barcode.await() }
         val hasList = answer.readable && answer.ingredientsText.isNotBlank()
@@ -588,7 +598,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             } else scan = done(ready, Found.BARCODE)
             return@coroutineScope
         }
-        if (ready == null && early == null) scan = ScanState.Loading(ScanMode.PHOTO, online = true)
+        // What the model said is shown right away. The product database can take many seconds more, and often has nothing.
+        if (ready == null && (barcode.await() != null || digits != null || !answer.medicine && answer.productName.isNotBlank())) scan = done(null, null, Pending.RECORD)
         val byBarcode = ready ?: record.await() ?: digits?.let { lookUp(it) }
         // With no barcode and no ingredient list, the name on the package is the last way to the record.
         // Open Food Facts has no medicines, so a name match there could only be a wrong one.

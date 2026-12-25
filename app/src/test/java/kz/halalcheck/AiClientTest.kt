@@ -7,6 +7,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -18,6 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kz.halalcheck.ai.AiClient
 import kz.halalcheck.ai.AiError
 import kz.halalcheck.ai.AiException
+import kz.halalcheck.ai.AiModel
 import kz.halalcheck.ai.AiPrompt
 import kz.halalcheck.ai.Findings
 import kz.halalcheck.ai.Provider
@@ -61,11 +63,14 @@ class AiClientTest {
     /** Models that answer "overloaded", and models that are gone. */
     private val busyModels = mutableSetOf<String>()
     private val goneModels = mutableSetOf<String>()
+    private val slowModels = mutableSetOf<String>()
     private val busy = 503 to """{"error":{"code":503,"message":"The model is overloaded. Please try again later.","status":"UNAVAILABLE"}}"""
+    private val workers = Executors.newCachedThreadPool()
     private var lastPath = ""
     private var lastBody = ""
     private var lastHeaders = mapOf<String, List<String>>()
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+        executor = workers
         createContext("/") { exchange ->
             lastPath = exchange.requestURI.toString()
             lastBody = exchange.requestBody.readBytes().decodeToString()
@@ -73,6 +78,7 @@ class AiClientTest {
             bodies += lastBody
             val model = lastPath.substringAfter("/models/", "").substringBefore(":")
             paths += model
+            if (model in slowModels) Thread.sleep(1_000)
             val (code, text) = first.removeFirstOrNull() ?: if (model in busyModels) busy else if (model in goneModels) 404 to "{}" else status to reply
             val bytes = text.encodeToByteArray()
             exchange.sendResponseHeaders(code, bytes.size.toLong())
@@ -82,7 +88,10 @@ class AiClientTest {
     }
     private val client = AiClient(OkHttpClient(), pauses = listOf(0, 0)) { "http://127.0.0.1:${server.address.port}" }
 
-    @After fun stop() = server.stop(0)
+    @After fun stop() {
+        server.stop(0)
+        workers.shutdownNow()
+    }
 
     private val progress = mutableListOf<AiPrompt.Progress>()
     private fun ask(provider: Provider) = runBlocking { client.ask(provider, provider.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, "Check", "aGk=", progress::add) }
@@ -272,7 +281,7 @@ class AiClientTest {
         status = 200; reply = goodReplies.getValue(Provider.GEMINI)
         busyModels += lite
         assertEquals(Status.HARAM, ask(Provider.GEMINI).verdict)
-        assertEquals("a second try, then the next model", listOf(lite, lite, older), paths)
+        assertEquals("the next model at once", listOf(lite, older), paths)
         assertEquals("the shopper sees who read it", older, client.answeredBy?.id)
         assertTrue("and that it took longer", client.waits > 0)
         assertTrue("the photo goes along", "aGk=" in bodies.last())
@@ -286,13 +295,13 @@ class AiClientTest {
         status = 200; reply = goodReplies.getValue(Provider.GEMINI)
         busyModels += lite; goneModels += older
         assertEquals(Status.HARAM, ask(Provider.GEMINI).verdict)
-        assertEquals(listOf(lite, lite, older, hydrogen), paths)
+        assertEquals(listOf(lite, older, hydrogen), paths)
 
         val fresh = AiClient(OkHttpClient(), pauses = listOf(0, 0)) { "http://127.0.0.1:${server.address.port}" }
         fun judge() = runBlocking { fresh.judgeFindings(Provider.GEMINI, Provider.GEMINI.recommendedModel, "secret-key", Madhab.HANAFI, Language.EN, question, Findings("Ingredients: gelatin", emptyList(), null)) }
         paths.clear(); busyModels += hydrogen
         val error = try { judge(); null } catch (e: AiException) { e }
-        assertEquals("once more at the end", listOf(lite, lite, older, hydrogen, lite), paths)
+        assertEquals("once more at the end", listOf(lite, older, hydrogen, lite), paths)
         assertEquals("503 UNAVAILABLE: The model is overloaded. Please try again later.", error?.detail)
         // The load went down in the meantime.
         busyModels.clear(); reply = stream("""{"candidates":[{"content":{"parts":[{"text":$webJudged}]}}]}""")
@@ -307,6 +316,47 @@ class AiClientTest {
         paths.clear()
         assertEquals(AiError.INVALID_KEY, errorOf(400, """{"error":{"code":400,"message":"API key not valid.","details":[{"reason":"API_KEY_INVALID"}]}}""", Provider.GEMINI))
         assertEquals(listOf(lite), paths)
+    }
+
+    /** Asks with a chosen model and hardly any patience. Models in [slowModels] keep quiet for a second. */
+    private fun askImpatiently(client: AiClient, chosen: AiModel = Provider.GEMINI.recommendedModel): Pair<Status?, Long> {
+        val start = System.nanoTime()
+        val answer = runBlocking { client.ask(Provider.GEMINI, chosen, "secret-key", Madhab.HANAFI, Language.EN, "Check", "aGk=", progress::add) }
+        return answer.verdict to (System.nanoTime() - start) / 1_000_000
+    }
+    private fun impatient() = AiClient(OkHttpClient(), pauses = listOf(0, 0), patience = 150) { "http://127.0.0.1:${server.address.port}" }
+
+    @Test fun `a model that is slow to begin gets company and the first to speak answers`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        slowModels += lite
+        val client = impatient()
+        val (verdict, took) = askImpatiently(client)
+        assertEquals(Status.HARAM, verdict)
+        assertEquals(listOf(lite, older), paths)
+        assertEquals(older, client.answeredBy?.id)
+        assertTrue("nobody waits for the slow one: $took ms", took < 900)
+        assertEquals("the list arrives while it is read", AiPrompt.Progress("Sugar, E120", true), progress.last())
+        // The next photo goes to the quick one first.
+        paths.clear()
+        askImpatiently(client)
+        assertEquals(listOf(older), paths)
+    }
+
+    @Test fun `a slow model still answers when its company can't`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        slowModels += lite; busyModels += older; busyModels += hydrogen
+        val client = impatient()
+        assertEquals(Status.HARAM, askImpatiently(client).first)
+        assertEquals(listOf(lite, older, hydrogen), paths)
+        assertEquals(lite, client.answeredBy?.id)
+    }
+
+    @Test fun `a stronger model that was chosen is given its time`() {
+        status = 200; reply = goodReplies.getValue(Provider.GEMINI)
+        slowModels += hydrogen
+        val client = impatient()
+        assertEquals(Status.HARAM, askImpatiently(client, Provider.GEMINI.known(hydrogen)!!).first)
+        assertEquals(listOf(hydrogen), paths)
     }
 
     @Test fun `an answer that has begun isn't started over by another model`() {

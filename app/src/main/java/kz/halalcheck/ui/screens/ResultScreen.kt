@@ -130,7 +130,7 @@ private fun Result(vm: AppViewModel, open: Item?) {
         TopBar("", vm::back)
         AnimatedContent(vm.scan, transitionSpec = { fadeIn() togetherWith fadeOut() }, contentKey = { it::class }, label = "result") { state ->
             when (state) {
-                is ScanState.Loading -> if (state.mode == ScanMode.BARCODE && state.web == null) LoadingProduct() else LoadingPhoto(state.read, state.online, state.web)
+                is ScanState.Loading -> if (state.mode == ScanMode.BARCODE && state.web == null) LoadingProduct() else LoadingPhoto(state.read, state.web)
                 is ScanState.NotFound -> NotFound(vm, state)
                 is ScanState.Failed -> Failed(vm, state)
                 is ScanState.Done -> Done(vm, state, open)
@@ -148,11 +148,11 @@ private fun LoadingProduct() {
 }
 
 @Composable
-private fun LoadingPhoto(read: AiPrompt.Progress?, online: Boolean, web: String?) {
+private fun LoadingPhoto(read: AiPrompt.Progress?, web: String?) {
     val text = @Composable { modifier: Modifier, arrangement: Arrangement.Vertical ->
         Column(modifier.padding(horizontal = 32.dp), arrangement, Alignment.CenterHorizontally) {
             Text(
-                stringResource(if (web != null) R.string.searching_web else if (online) R.string.looking_online else if (read?.complete == true) R.string.checking_ingredients else R.string.checking_photo),
+                stringResource(if (web != null) R.string.searching_web else if (read?.complete == true) R.string.checking_ingredients else R.string.checking_photo),
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center,
             )
             // The label appears word by word while the model reads it, so the wait is not a blank one.
@@ -302,7 +302,10 @@ private fun VerdictCard(vm: AppViewModel, state: ScanState.Done, front: Boolean)
         Verdict.HARAM -> palette.haram to Icons.Cross
         Verdict.UNKNOWN -> palette.neutral to Icons.Question
     }
+    // The photo didn't show the ingredients, but the product database may still have them.
+    val open = report.verdict == Verdict.UNKNOWN && state.pending == Pending.RECORD
     val title = when {
+        open -> R.string.looking_online
         // Another product looks halal, which says less about the one in hand.
         report.verdict == Verdict.AI_HALAL && state.web?.match == Match.SIMILAR -> R.string.web_similar_fine
         // Nothing was read off the package and nothing was found either, or only the model's memory speaks for the product.
@@ -321,6 +324,7 @@ private fun VerdictCard(vm: AppViewModel, state: ScanState.Done, front: Boolean)
                 }
             }
             val text = when {
+                open -> null
                 report.verdict == Verdict.HARAM && report.certified -> stringResource(R.string.verdict_conflict_text)
                 report.verdict == Verdict.CERTIFIED -> stringResource(R.string.verdict_certified_text)
                 report.verdict == Verdict.UNKNOWN && state.searched != null -> stringResource(if (state.web != null) R.string.memory_fine_text else R.string.web_nothing_text)
@@ -340,7 +344,7 @@ private fun VerdictCard(vm: AppViewModel, state: ScanState.Done, front: Boolean)
             if (text != null) Text(text, Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyLarge, color = tint.content)
             if (state.pending != null) Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), color = tint.content, strokeWidth = 2.dp)
-                Text(stringResource(if (state.pending == Pending.AI) R.string.ai_finishing else R.string.looking_online), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, color = tint.content)
+                Text(stringResource(if (open) R.string.checking_photo_text else if (state.pending == Pending.AI) R.string.ai_finishing else R.string.looking_online), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium, color = tint.content)
             }
         }
     }

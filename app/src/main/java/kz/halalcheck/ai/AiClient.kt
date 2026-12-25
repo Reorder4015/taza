@@ -4,6 +4,8 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -11,6 +13,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
@@ -40,10 +44,11 @@ import kz.halalcheck.data.WebPage
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okio.BufferedSink
 import okio.BufferedSource
 import okio.ByteString
 
@@ -64,7 +69,9 @@ class AiClient(
     plainer: Map<String, Int> = emptyMap(),
     /** Hears about a new entry for [plainer], so that the next start of the app doesn't run into the same refusal. */
     private val onPlainer: (String, Int) -> Unit = { _, _ -> },
-    /** Hears how a search went, for finding faults: times, counts and refusals. Never the key, the product or the answer. */
+    /** How long the first words of an answer may take before another free model is asked as well, in milliseconds. */
+    private val patience: Long = 2_500,
+    /** Hears how a check went, for finding faults: times, counts and refusals. Never the key, the product or the answer. */
     private val trace: (String) -> Unit = { },
     private val baseUrl: (Provider) -> String = Provider::baseUrl,
 ) {
@@ -122,39 +129,128 @@ class AiClient(
     }
 
     /**
-     * Asks the chosen model, and if that is overloaded or used up, the provider's other free ones. [onText] hears the
-     * reply as it grows. Once it has heard something, nobody else is asked, because the answer would start over.
+     * Asks the chosen model, and if that is overloaded, used up or slow to begin, the provider's other free ones. [onText]
+     * hears the reply as it grows. Once it has heard something, nobody else is asked, because the answer would start over.
      */
     private suspend fun complete(
         provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages? = null, onText: ((String) -> Unit)? = null,
     ): String {
-        var heard = false
-        val listener = onText?.let { tell -> { text: String -> heard = true; tell(text) } }
-        suspend fun ask(chosen: AiModel, pauses: List<Long>, plain: Boolean = false) =
-            insist(provider, chosen, key, system, schema, request, jpeg, web, pauses, plain, listener).also { answeredBy = chosen }
+        suspend fun ask(pauses: List<Long>, plain: Boolean = false) =
+            insist(provider, model, key, system, schema, request, jpeg, web, pauses, plain, onSent = { }, onText).also { answeredBy = model }
 
         // A search has other ways to fall back on, so it doesn't wait as long.
-        if (web != null) return ask(model, pauses.take(1))
+        if (web != null) return ask(pauses.take(1))
         val backups = provider.backupsFor(model)
-        if (backups.isEmpty()) return ask(model, pauses)
+        if (backups.isEmpty()) return ask(pauses)
 
-        var first: AiException? = null
         val now = System.nanoTime()
         val (tired, fresh) = (listOf(model) + backups).partition { candidate -> overloaded[candidate.id]?.let { now - it < TIRED_FOR } == true }
-        for (candidate in fresh + tired) try {
-            return ask(candidate, if (candidate == model && first == null) pauses.take(1) else emptyList())
-        } catch (e: AiException) {
-            if (e.error == AiError.SERVER) overloaded[candidate.id] = System.nanoTime()
-            // What a backup stumbles over, such as being gone, says nothing about the chosen model.
-            val goOn = e.error == AiError.SERVER || e.error == AiError.LIMIT || candidate != model && e.error != AiError.NO_INTERNET && e.error != AiError.INVALID_KEY
-            if (heard || !goOn) throw e
-            if (candidate == model || first == null) first = e
-            if (e.error == AiError.SERVER) waits++
+        val reason = try {
+            return withContext(Dispatchers.Default) {
+                race(fresh + tired, model, { onText?.invoke(it) }) { candidate, onSent, onWords ->
+                    insist(provider, candidate, key, system, schema, request, jpeg, null, emptyList(), false, onSent, onWords)
+                }
+            }
+        } catch (e: Exhausted) {
+            e.reason
         }
-        val reason = first ?: AiException(AiError.SERVER)
         if (reason.error != AiError.SERVER || pauses.isEmpty()) throw reason
         delay(pauses.last())
-        return try { ask(model, emptyList(), plain = true) } catch (e: AiException) { throw if (e.error == AiError.NO_INTERNET) e else reason }
+        return try { ask(emptyList(), plain = true) } catch (e: AiException) { throw if (e.error == AiError.NO_INTERNET) e else reason }
+    }
+
+    /** Every model was asked and none could answer. */
+    private class Exhausted(val reason: AiException) : Exception()
+
+    private sealed interface News {
+        /** The whole request is on its way, photo and all. It took [upload] nanoseconds. */
+        class Sent(val upload: Long) : News
+        class Words(val runner: Int, val text: String) : News
+        class Finished(val runner: Int, val text: String) : News
+        class Gave(val runner: Int, val problem: AiException) : News
+    }
+
+    /**
+     * Asks the [candidates] one after the other, each at once when the one before gives up. If the first words are slow to
+     * come, the next quick model is asked as well without calling off the first, and whoever speaks first gives the
+     * answer. The clock starts when the request is out, so a slow connection isn't made slower by a second photo.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class) // For onTimeout.
+    private suspend fun race(
+        candidates: List<AiModel>, chosen: AiModel, onText: (String) -> Unit, ask: suspend (AiModel, onSent: (Long) -> Unit, onText: (String) -> Unit) -> String,
+    ): String = coroutineScope {
+        val news = Channel<News>(Channel.UNLIMITED)
+        val runners = mutableListOf<Job>()
+        var speaker: Int? = null
+        var first: AiException? = null
+        var waiting = 0
+        var deadline: Long? = null
+        fun start() {
+            val runner = runners.size
+            waiting++
+            deadline = null
+            runners += launch {
+                try {
+                    news.trySend(News.Finished(runner, ask(candidates[runner], { news.trySend(News.Sent(it)) }, { news.trySend(News.Words(runner, it)) })))
+                } catch (e: AiException) {
+                    news.trySend(News.Gave(runner, e))
+                }
+            }
+        }
+        /** Someone who picked a stronger model wants its answer, even if it takes longer. */
+        fun nextIsQuick() = chosen.strength == Strength.FASTEST && candidates.getOrNull(runners.size)?.strength == Strength.FASTEST
+        fun listenTo(runner: Int) {
+            if (speaker != null) return
+            speaker = runner
+            answeredBy = candidates[runner]
+            runners.forEachIndexed { i, job ->
+                if (i == runner) return@forEachIndexed
+                // It had a head start and still lost, so the next photo goes to someone else first.
+                if (job.isActive && i < runner) { overloaded[candidates[i].id] = System.nanoTime(); waits++ }
+                job.cancel()
+            }
+        }
+        var answer: String? = null
+        start()
+        while (answer == null) {
+            val limit = deadline?.takeIf { speaker == null && nextIsQuick() }
+            val item = select {
+                news.onReceive { it }
+                if (limit != null) onTimeout((limit - System.nanoTime()) / 1_000_000) { null }
+            }
+            when (item) {
+                null -> {
+                    trace("${candidates[runners.size - 1].id} is slow to begin, asking ${candidates[runners.size].id} too")
+                    start()
+                }
+                is News.Sent -> deadline = System.nanoTime() + patience * 1_000_000 + item.upload
+                is News.Words -> {
+                    listenTo(item.runner)
+                    if (speaker == item.runner) onText(item.text)
+                }
+                is News.Finished -> {
+                    listenTo(item.runner)
+                    if (speaker == item.runner) answer = item.text
+                }
+                is News.Gave -> {
+                    if (speaker != null && speaker != item.runner) continue
+                    val e = item.problem
+                    val candidate = candidates[item.runner]
+                    waiting--
+                    if (e.error == AiError.SERVER) overloaded[candidate.id] = System.nanoTime()
+                    // What a backup stumbles over, such as being gone, says nothing about the chosen model.
+                    val goOn = e.error == AiError.SERVER || e.error == AiError.LIMIT || candidate != chosen && e.error != AiError.NO_INTERNET && e.error != AiError.INVALID_KEY
+                    if (speaker != null || !goOn) {
+                        runners.forEach { it.cancel() }
+                        throw e
+                    }
+                    if (candidate == chosen || first == null) first = e
+                    if (e.error == AiError.SERVER) waits++
+                    if (runners.size < candidates.size) start() else if (waiting == 0) throw Exhausted(first ?: e)
+                }
+            }
+        }
+        answer
     }
 
     /**
@@ -165,7 +261,7 @@ class AiClient(
      */
     private suspend fun insist(
         provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages?,
-        pauses: List<Long>, plain: Boolean, onText: ((String) -> Unit)?,
+        pauses: List<Long>, plain: Boolean, onSent: (Long) -> Unit, onText: ((String) -> Unit)?,
     ): String {
         // 0 is the full request, 1 has the format in words only, 2 also leaves the amount of thinking to the model.
         var level = maxOf(plainer[model.id] ?: 0, if (schema != null && !plain) 0 else 1)
@@ -176,7 +272,7 @@ class AiClient(
             try {
                 val instructions = if (schema == null || level == 0) system else system + "\n\n" + AiPrompt.formatInWords(schema)
                 val asked = if (level == 2) model.copy(effort = null) else model
-                val text = askOnce(provider, asked, key, instructions, schema.takeIf { level == 0 }, request, jpeg, web, json = schema != null) { if (onText != null) { answering = true; onText(it) } }
+                val text = askOnce(provider, asked, key, instructions, schema.takeIf { level == 0 }, request, jpeg, web, json = schema != null, onSent) { if (onText != null) { answering = true; onText(it) } }
                 if (rejected) { plainer[model.id] = level; onPlainer(model.id, level) }
                 return text
             } catch (e: AiException) {
@@ -196,7 +292,8 @@ class AiClient(
     }
 
     private suspend fun askOnce(
-        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages?, json: Boolean, onText: (String) -> Unit,
+        provider: Provider, model: AiModel, key: String, system: String, schema: JsonObject?, request: String, jpeg: String?, web: WebPages?, json: Boolean,
+        onSent: (Long) -> Unit, onText: (String) -> Unit,
     ): String {
         val (path, plain) = when (provider) {
             Provider.GEMINI -> "/models/${model.id}:streamGenerateContent?alt=sse" to geminiBody(model, system, request, jpeg, schema, json)
@@ -204,7 +301,20 @@ class AiClient(
             Provider.OPENAI, Provider.GROK -> "/responses" to responsesBody(model, system, request, jpeg, schema)
         }
         val body = if (web == null) plain else JsonObject(plain + searchTool(provider))
-        return send(provider, key, path, body) { source -> readStream(provider, key, source, web, onText) }
+        val start = System.nanoTime()
+        fun passed() = (System.nanoTime() - start) / 1_000_000
+        var sent = 0L
+        var began = 0L
+        try {
+            val text = send(provider, key, path, body, { sent = passed(); onSent(it) }) { source ->
+                readStream(provider, key, source, web) { if (began == 0L) began = passed(); onText(it) }
+            }
+            trace("${model.id}: sent after $sent ms, first words after $began ms, all after ${passed()} ms, ${text.length} letters")
+            return text
+        } catch (e: AiException) {
+            trace("${model.id}: sent after $sent ms, failed after ${passed()} ms: ${e.error} ${e.detail.orEmpty()}")
+            throw e
+        }
     }
 
     /** The models this key can use right now, the recommended one first. Costs nothing, so it also serves to check a key. */
@@ -359,7 +469,7 @@ class AiClient(
         }
     }
 
-    private suspend fun <T> send(provider: Provider, key: String, path: String, body: JsonObject?, read: suspend (BufferedSource) -> T): T = withContext(Dispatchers.IO) {
+    private suspend fun <T> send(provider: Provider, key: String, path: String, body: JsonObject?, onSent: (Long) -> Unit = { }, read: suspend (BufferedSource) -> T): T = withContext(Dispatchers.IO) {
         val request = try {
             Request.Builder().url(baseUrl(provider) + path).apply {
                 when (provider) {
@@ -368,7 +478,7 @@ class AiClient(
                     Provider.OPENAI, Provider.GROK -> header("Authorization", "Bearer $key")
                 }
                 // Compression could hold back pieces of a streamed reply.
-                if (body != null) header("Accept-Encoding", "identity").post(body.toString().toRequestBody(JSON))
+                if (body != null) header("Accept-Encoding", "identity").post(Upload(body.toString().encodeToByteArray(), onSent))
             }.build()
         } catch (_: IllegalArgumentException) {
             // The pasted key has characters a header can't carry. Don't rethrow: the message would quote the key.
@@ -418,6 +528,18 @@ class AiClient(
             onText(text.toString())
         }
         return text.toString()
+    }
+
+    /** Tells how long it took to get the request out, in nanoseconds. */
+    private class Upload(private val bytes: ByteArray, private val onSent: (Long) -> Unit) : RequestBody() {
+        override fun contentType() = JSON
+        override fun contentLength() = bytes.size.toLong()
+        override fun writeTo(sink: BufferedSink) {
+            val start = System.nanoTime()
+            sink.write(bytes)
+            sink.flush()
+            onSent(System.nanoTime() - start)
+        }
     }
 
     companion object {
